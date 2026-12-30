@@ -7,7 +7,7 @@ var calm = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').ma
    Speicher (localStorage, abgesichert)
    ============================================================ */
 var KEY = 'tatort-raster-v1';
-var store = { set: { autoX: true, sound: true }, best: {}, count: {}, streak: { last: '', n: 0, max: 0 }, days: {}, daily: null, endless: null, tut: false };
+var store = { set: { autoX: true, sound: true, music: true, storm: true }, best: {}, count: {}, streak: { last: '', n: 0, max: 0 }, days: {}, daily: null, endless: null, tut: false, final: null, xp: -1, badges: {}, wall: [], themes: {}, clean: 0, trace: 0, finals: 0 };
 try {
   var raw = JSON.parse(localStorage.getItem(KEY) || 'null');
   if (raw && typeof raw === 'object') Object.keys(store).forEach(function (k) {
@@ -21,13 +21,18 @@ function validSave(s) {
 }
 if (!validSave(store.daily)) store.daily = null;
 if (!validSave(store.endless)) store.endless = null;
+if (!validSave(store.final)) store.final = null;
+if (!Array.isArray(store.wall)) store.wall = [];
+/* Punkte für Fälle, die vor Version 2 gelöst wurden */
+var BASE = { leicht: 100, mittel: 200, schwer: 400 };
+if (!(store.xp >= 0)) { store.xp = 0; Object.keys(BASE).forEach(function (k) { store.xp += (store.count[k] || 0) * BASE[k]; }); }
 
 /* ============================================================
    Ton: kleine synthetische Geräusche
    ============================================================ */
 var ac = null;
-function audio() {
-  if (!store.set.sound) return null;
+function audio() { return store.set.sound ? context() : null; }
+function context() {
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { ac = null; }
   return ac;
 }
@@ -60,6 +65,19 @@ var sfx = {
   spot: function () { noise(0, 0.09, 0.3, 1200, 2); tone(420, 0, 0.09, 0.06, 'square'); },
   win: function () { [220, 261.6, 329.6, 415.3, 523.2, 659.3].forEach(function (f, i) { tone(f, i * 0.1, 0.9, 0.13, 'triangle'); }); }
 };
+/* Musik läuft erst nach der ersten Berührung und nie im Hintergrund */
+var touched = false;
+function music() {
+  if (!touched || !store.set.music || document.hidden) { Band.stop(); if (document.hidden && ac && ac.state === 'running') ac.suspend(); return; }
+  Band.start(context());
+  var lv = 0; if (G && !$('game').hidden) { var n = G.placed.filter(function (c) { return c >= 0; }).length / G.P.N; lv = n >= 0.7 ? 3 : n >= 0.35 ? 2 : 1; } Band.level(lv);
+}
+['pointerup', 'keydown'].forEach(function (e) { window.addEventListener(e, function () { if (!touched) { touched = true; music(); } else if (ac && ac.state !== 'running' && !document.hidden) { ac.resume(); } }, true); });
+document.addEventListener('visibilitychange', music);
+function voice(id, len) {
+  var f = TR.PEOPLE.filter(function (p) { return p.id === id; })[0], base = (f.g === 'f' ? 260 : 125) * (0.85 + TR.hash('stimme' + id) % 40 / 100), n = Math.min(16, Math.max(4, Math.round(len / 6)));
+  for (var i = 0; i < n; i++) tone(base * (0.88 + Math.random() * 0.3), i * 0.085, 0.07, 0.07, TR.hash(id) % 2 ? 'square' : 'triangle', base * 0.9);
+}
 function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* nicht unterstützt */ } }
 
 /* ============================================================
@@ -135,19 +153,41 @@ function renderHome() {
     '<article class="folder daily grain" data-tab="Fall des Tages"><div class="sheet grain"><div class="photo">' + sceneSvg(m.theme) + '</div><div class="txt"><p class="meta">' + longDate(today) + '<br>' + TR.LEVELS[diff].label + ', ' + TR.LEVELS[diff].N + '×' + TR.LEVELS[diff].N + ', ' + TR.THEMES[m.theme].name + '</p><h2>' + st.t + '</h2><p>' +
     (done ? 'Gelöst in ' + fmt(done.t) + (done.tips ? ' mit ' + done.tips + (done.tips === 1 ? ' Tipp' : ' Tipps') : ' ohne Tipps') + '. Morgen liegt eine neue Akte auf dem Tisch.' : st.ort + '. Heute ermitteln alle im selben Fall.') +
     '</p><div class="week" aria-label="Letzte sieben Tage">' + week + '</div><div class="row"><button class="btn" id="hDaily">' + (done ? 'Auflösung lesen' : cur ? 'Weiter ermitteln' : 'Akte öffnen') + '</button><span class="meta">Serie: ' + streak + (streak === 1 ? ' Tag' : ' Tage') + (sk.max > 1 ? '<br>Längste: ' + sk.max + ' Tage' : '') + '</span></div></div></div></article>' +
-    '<div class="right"><section class="folder grain" data-tab="Endlosmodus">' + (e ? '<button class="btn resume" id="hResume">Weiter: ' + caseFile(e.P).title + '</button>' : '') + '<div class="lv">' +
+    '<div class="right">' + careerCard() + '<section class="folder grain" data-tab="Endlosmodus">' + (e ? '<button class="btn resume" id="hResume">Weiter: ' + caseFile(e.P).title + '</button>' : '') + '<div class="lv">' +
     ['leicht', 'mittel', 'schwer'].map(function (d) {
       var n = TR.LEVELS[d].N, g = n - 1, pat = rep(g * g, function (i) { return '<i class="' + ((((i / g) | 0) * 2 + 1) % g === i % g ? 'p' : '') + '"></i>'; });
       return '<button class="grain" data-d="' + d + '"><span class="mini" style="grid-template-columns:repeat(' + g + ',1fr)" aria-hidden="true">' + pat + '</span><span><b>' + TR.LEVELS[d].label + '</b><small>' + n + '×' + n + ', ' + { leicht: 'viele direkte Hinweise', mittel: 'gemischte Hinweise', schwer: 'viele Beziehungen und Richtungen' }[d] + '</small></span><span class="best">' + (store.best[d] ? fmt(store.best[d]) + '<small>Bestzeit</small>' : store.count[d] ? store.count[d] + '<small>gelöst</small>' : '') + '</span></button>';
     }).join('') + '</div></section><section class="folder grain" data-tab="Büro"><div class="foot"><button class="btn" id="hTut">' + (store.tut ? 'Übungsfall wiederholen' : 'Neu hier? Übungsfall starten') + '</button><button class="btn alt" id="hRules">Spielregeln</button><button class="btn alt" id="hStats">Statistik</button>' + (installEvt ? '<button class="btn alt" id="hInst">Als App installieren</button>' : '') + '</div></section></div></div>';
+  music();
   $('hDaily').onclick = function () {
     if (store.daily && store.daily.key === today) { if (store.daily.solved) { G = store.daily; newspaper(false); } else startSave(store.daily, true); return; }
     newCase('daily', 'tag-' + today, diff, today);
   };
   if (e) $('hResume').onclick = function () { startSave(store.endless, true); };
   $('home').querySelectorAll('[data-d]').forEach(function (b) { b.onclick = function () { askEndless(b.dataset.d); }; });
+  $('hWall').onclick = wall; $('hBadges').onclick = badges;
+  if ($('hFinal')) $('hFinal').onclick = function () { if (store.final && !store.final.solved) startSave(store.final, true); else newCase('final', 'schatten-' + (store.finals + 1), 'schwer', ''); };
   $('hTut').onclick = startTutorial; $('hRules').onclick = rules; $('hStats').onclick = statistics;
   if ($('hInst')) $('hInst').onclick = function () { var e = installEvt; installEvt = null; e.prompt(); renderHome(); };
+}
+function careerCard() {
+  var r = rankOf(store.xp), nx = RANKS[r + 1], pc = nx ? (store.xp - RANKS[r][0]) / (nx[0] - RANKS[r][0]) * 100 : 100, tr = Math.min(NEED, store.trace), own = Object.keys(store.badges).length;
+  var fin = store.final && !store.final.solved;
+  return '<section class="folder grain" data-tab="Dienstausweis"><div class="sheet grain idc"><div class="rk">' + rankSvg(r) + '</div><div><b>' + RANKS[r][1] + '</b><p class="meta">' + store.xp + ' Punkte' + (nx ? ', noch ' + (nx[0] - store.xp) + ' bis ' + nx[1] : ', höchster Rang') + '</p><div class="xp"><i style="width:' + pc.toFixed(1) + '%"></i></div></div></div>' +
+    '<div class="two"><button class="btn alt" id="hWall">Pinnwand</button><button class="btn alt" id="hBadges">Abzeichen ' + own + '/' + BADGES.length + '</button></div>' +
+    '<div class="shad">' + cardSvg() + '<div><b>Der Schatten</b><p>' + (tr >= NEED || fin ? 'Alle Spuren führen an einen Ort.' : tr || store.finals ? tr + ' von ' + NEED + ' Spuren. Durchsuche funkelnde Möbel.' : 'In manchen Fällen funkelt ein Möbelstück. Durchsuche es.') + '</p><div class="dots">' + rep(NEED, function (i) { return '<i class="' + (i < tr ? 'on' : '') + '"></i>'; }) + '</div>' + (tr >= NEED || fin ? '<button class="btn" id="hFinal">' + (fin ? 'Finalfall fortsetzen' : 'Zum Finalfall') + '</button>' : '') + '</div></div></section>';
+}
+function badges() {
+  openOv('<div class="dlg grain wide"><h2>Abzeichen</h2><div class="meds">' + BADGES.map(function (b) { var o = !!store.badges[b[0]]; return '<div class="' + (o ? 'own' : '') + '">' + medal(b, o) + '<b>' + b[1] + '</b><small>' + b[2] + '</small></div>'; }).join('') + '</div><div class="stack"><button class="btn" data-x>Schliessen</button></div></div>', closeOv);
+  on('[data-x]', closeOv);
+}
+function wall() {
+  var l = store.wall.slice(-24).reverse(), more = store.wall.length - l.length;
+  openOv('<div class="cork"><h2>Überführt</h2>' + (l.length ? '<div class="pol">' + l.map(function (w, i) { return '<div style="--r:' + (TR.hash(w.s) % 11 - 5) + 'deg;animation-delay:' + i * 0.05 + 's"><i class="pin"></i>' + portrait(w.id, w.f ? INK : '#8c8577') + '<b>' + w.n + '</b><small>' + w.c + '<br>' + fmt(w.t) + '</small></div>'; }).join('') + '<svg class="yarn"></svg></div>' : '<p class="leer">Noch hängt hier niemand. Löse deinen ersten Fall, dann landet das Foto an dieser Wand.</p>') + (more > 0 ? '<p class="leer">und ' + more + ' weitere im Archiv</p>' : '') + '<button class="btn" data-x>Schliessen</button></div>', closeOv);
+  on('[data-x]', closeOv);
+  var y = $('ov').querySelector('.yarn'); if (!y) return;
+  var o = y.parentNode.getBoundingClientRect(), pts = [].map.call($('ov').querySelectorAll('.pol>div'), function (d) { return [d.offsetLeft + d.offsetWidth / 2, d.offsetTop + 5]; });
+  y.setAttribute('viewBox', '0 0 ' + o.width + ' ' + o.height); y.innerHTML = '<path pathLength="1" d="M' + pts.map(function (p, i) { return i ? 'Q' + (p[0] + pts[i - 1][0]) / 2 + ' ' + ((p[1] + pts[i - 1][1]) / 2 + 16) + ' ' + p : p; }).join('') + '"/>';
 }
 function askEndless(d) {
   var go = function () { newCase('endless', 'E' + Date.now().toString(36) + Math.floor(Math.random() * 1e6), d, ''); };
@@ -206,7 +246,7 @@ var cellEls = [], cellKeys = [], tokEls = [];
 function buildGame() {
   var P = G.P, N = P.N, F = caseFile(P), h = '';
   $('ttl').textContent = F.title;
-  $('sub').textContent = G.mode === 'daily' ? 'Fall des Tages, ' + TR.LEVELS[P.diff].label : G.mode === 'tutorial' ? 'Übungsfall' : TR.LEVELS[P.diff].label + ', ' + N + '×' + N;
+  $('sub').textContent = G.mode === 'daily' ? 'Fall des Tages, ' + TR.LEVELS[P.diff].label : G.mode === 'tutorial' ? 'Übungsfall' : G.mode === 'final' ? 'Finalfall, 8×8' : TR.LEVELS[P.diff].label + ', ' + N + '×' + N;
   $('game').classList.toggle('small', N < 8 && G.mode !== 'tutorial'); $('game').classList.toggle('tut', G.mode === 'tutorial');
   $('plan').innerHTML = boardSvg(P);
   var b = $('board'); b.parentNode.style.setProperty('--n', N); b.style.setProperty('--vb', N * 100 + 16); b.style.setProperty('--n', N);
@@ -221,7 +261,39 @@ function buildGame() {
     return '<li class="card' + (v ? ' vic' : '') + '" data-card="' + p + '"><button class="who" data-p="' + p + '" aria-label="' + o.n + ' wählen">' + face(P, p) + '</button><div><button class="nm" data-p="' + p + '" tabindex="-1"><b>' + F.full(p) + '</b> ' + (v ? 'Opfer, ' : '') + F.role(p) + '</button>' +
       (v ? clueBtn('v', o.n + ' war allein mit dem Mörder.') : cl.map(function (a) { return clueBtn(a[1], TR.clueText(P, a[0])); }).join('')) + '</div></li>';
   }).join('');
-  $('coach').hidden = true;
+  $('coach').hidden = true; hush();
+  $('game').classList.toggle('noir', G.mode !== 'tutorial'); $('game').classList.toggle('storm', store.set.storm && stormy());
+  spur = traceCell(P, G.mode); if (spur >= 0 && !G.tr) cellEls[spur].classList.add('tr');
+  roomEls = [].slice.call($('plan').querySelectorAll('.rm'));
+  music();
+}
+/* ---------- Lebendiger Tatort ---------- */
+var spur = -1, roomEls = [], nextBolt = 0, sayT;
+function stormy() { return !!G && G.mode !== 'tutorial' && (G.mode === 'final' || TR.hash(G.P.seed + '|wetter') % 5 < 2); }
+function torch(x, y) { var r = $('board').getBoundingClientRect(); $('torch').firstChild.style.transform = 'translate(' + (x - r.left).toFixed(0) + 'px,' + (y - r.top).toFixed(0) + 'px)'; }
+window.addEventListener('pointermove', function (e) { if (G && !$('game').hidden && !ui.busy) torch(e.clientX, e.clientY); }, { passive: true });
+window.addEventListener('pointerdown', function (e) { if (G && !$('game').hidden && !ui.busy && e.target.closest('#board')) torch(e.clientX, e.clientY); }, { passive: true });
+setInterval(function () {
+  if (document.hidden || calm) return;
+  var l = document.querySelectorAll($('game').hidden ? '.logo .por' : '#say .por,#toks .por,#strip .por,#clues .por,.verh .por'); if (!l.length) return;
+  var p = l[Math.floor(Math.random() * l.length)]; p.classList.add('bl'); setTimeout(function () { p.classList.remove('bl'); }, 140);
+  if ($('game').hidden || ui.busy || !$('ov').hidden || !store.set.storm || !stormy()) return;
+  var n = Date.now(); if (!nextBolt) nextBolt = n + 7000;
+  if (n > nextBolt) { nextBolt = n + 15000 + Math.random() * 20000; var b = $('bolt'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); noise(0.5, 2.2, 0.5, 90, 0.4); noise(0.7, 1.4, 0.3, 200, 0.5); }
+}, 800);
+function hush() { clearTimeout(sayT); $('say').hidden = true; }
+function say(p) {
+  if (tut || !$('coach').hidden) return hush();
+  var P = G.P, v = p === P.N - 1, s = v ? { a: '', t: P.people[p].n + ' sagt nichts mehr. Fest steht nur: allein mit dem Mörder.', z: '' } : speech(P, p), el = $('say');
+  el.innerHTML = '<div class="pp' + (v ? ' v' : ' talk') + '">' + portrait(P.people[p].id, tint(P, p)) + '</div><button aria-label="Aussage schliessen"><small>' + P.people[p].n + (v ? ', Opfer' : '') + '</small>' + (s.a ? '<em>' + s.a + '</em> ' : '') + '<b>' + s.t + '</b>' + (s.z ? ' <em>' + s.z + '</em>' : '') + '</button>';
+  el.hidden = true; void el.offsetWidth; el.hidden = false; el.querySelector('button').onclick = function (e) { e.stopPropagation(); hush(); };
+  if (!v) voice(P.people[p].id, s.t.length);
+  clearTimeout(sayT); sayT = setTimeout(function () { var q = el.querySelector('.pp'); if (q) q.classList.remove('talk'); sayT = setTimeout(hush, 4500); }, 1500);
+}
+function findTrace() {
+  G.tr = 1; cellEls[spur].classList.remove('tr'); save(); sfx.sting(); hush();
+  openOv('<div class="find">' + cardSvg() + '<div class="dlg grain"><h2>Spur ' + Math.min(NEED, store.trace + 1) + ' von ' + NEED + '</h2><p>' + TRACES[Math.min(NEED - 1, store.trace)] + '</p><p class="meta">Die Spur zählt, sobald der Fall gelöst ist.</p><div class="stack"><button class="btn" data-x>Einstecken</button></div></div></div>', closeOv);
+  on('[data-x]', closeOv);
 }
 function clueBtn(i, t) { return '<button class="clue" data-clue="' + i + '" role="checkbox"><span class="bx">' + icon('check') + '</span><span>' + t + '</span></button>'; }
 function autoMask() {
@@ -255,6 +327,9 @@ function render() {
     t.style.left = (pos % N) * 100 / N + '%'; t.style.top = ((pos / N) | 0) * 100 / N + '%';
     t.classList.toggle('sel', ui.sel === p);
   }
+  var lit = {}; G.placed.forEach(function (c) { if (c >= 0) lit[P.room[c]] = 1; });
+  roomEls.forEach(function (g) { g.classList.toggle('on', !!lit[g.dataset.rm]); });
+  if (ui.sel < 0) hush();
   ui.fresh = -1;
   $('board').classList.toggle('sel', ui.sel >= 0 && ui.mode !== 'x');
   document.querySelectorAll('#game [data-p]').forEach(function (b) {
@@ -291,7 +366,7 @@ function save() { if (!G || G.mode === 'tutorial') return; store[G.mode] = G; pe
 function select(p) {
   if (tut && !tutAllows('sel', p)) return;
   ui.sel = ui.sel === p ? -1 : p; if (ui.mode === 'x' && ui.sel >= 0) ui.mode = 'place';
-  sfx.tick(); render();
+  sfx.tick(); render(); if (ui.sel >= 0) say(p);
   if (ui.sel >= 0) { var li = document.querySelector('[data-card="' + p + '"]'), ul = $('clues'); if (li && ul.scrollHeight > ul.clientHeight + 4) ul.scrollTo({ top: li.offsetTop - ul.offsetTop - 30, behavior: calm ? 'auto' : 'smooth' }); }
   if (tut) tutCheck();
 }
@@ -306,13 +381,15 @@ function place(p, c) {
   if (G.placed[p] === c) { render(); return; }
   ui.fresh = p;
   change(function () { G.placed[p] = c; G.x[c] = 0; });
-  sfx.place(); buzz(12);
+  sfx.place(); buzz(12); music();
+  if (G.placed.every(function (d) { return d >= 0; }) && !tut) { sfx.sting(); toast('Alle stehen. Wer war es?'); }
   var row = -1; G.placed.forEach(function (d, q) { if (q !== p && d >= 0 && (((d / N) | 0) === ((c / N) | 0) || d % N === c % N)) row = q; });
   if (row >= 0) toast('In dieser ' + (((G.placed[row] / N) | 0) === ((c / N) | 0) ? 'Zeile' : 'Spalte') + ' steht schon ' + P.people[row].n + '.');
   if (tut) tutCheck();
 }
 function tapCell(c) {
   if (!G || ui.busy) return;
+  if (c === spur && !G.tr) { findTrace(); return; }
   var p = G.placed.indexOf(c);
   if (ui.mode === 'x') { paint(c, !G.x[c]); return; }
   if (ui.mode === 'note' && p < 0) {
@@ -427,8 +504,8 @@ window.addEventListener('pagehide', save);
 
 function menu() {
   function tog(k, t) { return '<button class="tog" role="switch" aria-checked="' + !!store.set[k] + '" data-t="' + k + '">' + t + '<i></i></button>'; }
-  openOv('<div class="dlg grain"><h2>Pause</h2>' + tog('autoX', 'Zeile und Spalte beim Setzen automatisch ausschliessen') + tog('sound', 'Ton') + '<div class="stack"><button class="btn" data-a="go">Weiter ermitteln</button><button class="btn alt" data-a="file">Akte nochmals lesen</button><button class="btn alt" data-a="rules">Spielregeln</button>' + (tut ? '' : '<button class="btn alt" data-a="reset">Grundriss zurücksetzen</button>') + '<button class="btn alt" data-a="home">Zur Übersicht</button></div></div>', closeOv);
-  on('[data-t]', function (b) { store.set[b.dataset.t] = !store.set[b.dataset.t]; b.setAttribute('aria-checked', store.set[b.dataset.t]); persist(); sfx.tick(); render(); });
+  openOv('<div class="dlg grain"><h2>Pause</h2>' + tog('autoX', 'Zeile und Spalte beim Setzen automatisch ausschliessen') + tog('sound', 'Geräusche und Stimmen') + tog('music', 'Musik') + tog('storm', 'Gewitter mit Blitzen') + '<div class="stack"><button class="btn" data-a="go">Weiter ermitteln</button><button class="btn alt" data-a="file">Akte nochmals lesen</button><button class="btn alt" data-a="rules">Spielregeln</button>' + (tut ? '' : '<button class="btn alt" data-a="reset">Grundriss zurücksetzen</button>') + '<button class="btn alt" data-a="home">Zur Übersicht</button></div></div>', closeOv);
+  on('[data-t]', function (b) { store.set[b.dataset.t] = !store.set[b.dataset.t]; b.setAttribute('aria-checked', store.set[b.dataset.t]); persist(); sfx.tick(); music(); $('game').classList.toggle('storm', store.set.storm && stormy()); render(); });
   on('[data-a]', function (b) {
     var a = b.dataset.a; closeOv();
     if (a === 'file') briefing2(); if (a === 'rules') rules(); if (a === 'home') { save(); showHome(); }
@@ -441,6 +518,7 @@ function briefing2() { G.read = true; briefing(); if (tut) $('go').onclick = clo
    Tipps: nächster logischer Schritt mit Begründung
    ============================================================ */
 function coach(title, text, btns, right) {
+  hush();
   var c = $('coach');
   c.innerHTML = '<h3><span>' + title + '</span>' + (right ? '<span>' + right + '</span>' : '<button aria-label="Tipp schliessen" data-close>' + icon('x') + '</button>') + '</h3><p>' + text + '</p><div class="row">' + btns.map(function (b, i) { return '<button class="btn' + (i ? ' alt' : '') + '" data-i="' + i + '">' + b[0] + '</button>'; }).join('') + '</div>';
   c.hidden = true; void c.offsetWidth; c.hidden = false; c.scrollTop = 0;
@@ -550,7 +628,7 @@ function accuse() {
    ============================================================ */
 function book() {
   /* Ergebnis verbuchen, genau einmal pro Fall */
-  if (G.solved) return; G.solved = true; G.rec = false;
+  if (G.solved) return; G.solved = true; G.rec = false; G.neu = [];
   if (G.mode === 'tutorial') { store.tut = true; persist(); return; }
   var d = G.P.diff; store.count[d] = (store.count[d] || 0) + 1;
   if (!G.tips && (!store.best[d] || G.t < store.best[d])) { G.rec = true; store.best[d] = Math.floor(G.t); }
@@ -558,12 +636,57 @@ function book() {
     var s = store.streak; store.days[G.key] = { t: Math.floor(G.t), tips: G.tips };
     if (G.key > s.last) { s.n = s.last === shift(G.key, -1) ? s.n + 1 : 1; s.last = G.key; s.max = Math.max(s.max, s.n); }
   }
+  /* Karriere */
+  var m = G.mode, old = rankOf(store.xp), g = m === 'final' ? 1000 : BASE[d], h = new Date().getHours(), neu = [];
+  if (m === 'daily') g *= 1.5; if (!G.tips) g *= 1.5; if (!G.miss) g *= 1.2;
+  G.gain = Math.round(g / 10) * 10; store.xp += G.gain; G.up = rankOf(store.xp) > old ? rankOf(store.xp) : 0;
+  store.clean = G.miss ? 0 : store.clean + 1; store.themes[G.P.theme] = (store.themes[G.P.theme] || 0) + 1;
+  if (G.tr) store.trace++;
+  if (m === 'final') { store.trace = Math.max(0, store.trace - NEED); store.finals++; }
+  var F = caseFile(G.P), K = G.P.killer; store.wall.push({ s: G.P.seed, id: G.P.people[K].id, n: F.full(K), c: F.title, t: Math.floor(G.t), f: m === 'final' ? 1 : 0 }); if (store.wall.length > 200) store.wall.shift();
+  var tot = 0; Object.keys(store.count).forEach(function (k) { tot += store.count[k]; });
+  var ok = { f1: tot >= 1, f5: tot >= 5, f25: tot >= 25, f100: tot >= 100, kopf: d === 'schwer' && !G.tips, t1: d === 'leicht' && G.t < 60 && !G.tips, t2: d === 'mittel' && G.t < 180 && !G.tips, t3: d === 'schwer' && G.t < 480 && !G.tips,
+    s3: store.streak.max >= 3, s7: store.streak.max >= 7, s30: store.streak.max >= 30, rein: store.clean >= 10, welt: Object.keys(TR.THEMES).every(function (k) { return store.themes[k]; }), nacht: h < 4, frueh: h >= 4 && h < 7, schatten: m === 'final' };
+  Object.keys(TR.THEMES).forEach(function (k) { ok[k] = store.themes[k] >= 3; });
+  BADGES.forEach(function (b) { if (ok[b[0]] && !store.badges[b[0]]) { store.badges[b[0]] = 1; neu.push(b[0]); } });
+  G.neu = neu;
   save(); persist();
+}
+/* ---------- Verhör ---------- */
+function verhoer(bindSkip) {
+  return new Promise(function (done) {
+    var P = G.P, F = caseFile(P), R = interrogation(P, F), i = 0, bad = 0, el = document.createElement('div'), over = false, lock = false;
+    el.className = 'verh'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Verhör');
+    el.innerHTML = (calm ? '<button class="skip weg">Überspringen</button>' : '') + '<div class="lampe"><i></i></div><div class="vp">' + portrait(P.people[P.killer].id, '#4a4460') + '</div><div class="vt"><div class="press" aria-hidden="true"><span>Druck</span><b><i></i></b></div><p class="vs" aria-live="polite"></p><div class="ev"></div></div>';
+    document.body.appendChild(el); sfx.spot(); Band.duck(0.45);
+    var pic = el.querySelector('.vp'), txt = el.querySelector('.vs'), ev = el.querySelector('.ev');
+    function end() { if (over) return; over = true; el.remove(); Band.duck(1); done(); }
+    bindSkip(end); if (calm) el.querySelector('.weg').onclick = end;
+    function talk(t, cls) { pic.className = 'vp talk ' + (cls || ''); txt.textContent = '«' + t + '»'; txt.classList.remove('in'); void txt.offsetWidth; txt.classList.add('in'); voice(P.people[P.killer].id, t.length); setTimeout(function () { pic.classList.remove('talk'); }, 1400); }
+    function round() {
+      lock = false; var r = R[i]; talk(r.say, i ? 'fear' : '');
+      ev.innerHTML = '<small>Welcher Beweis widerlegt das?</small>' + r.opt.map(function (o, k) { return '<button data-k="' + k + '" class="grain" style="animation-delay:' + (0.25 + k * 0.1) + 's">' + o.t + '</button>'; }).join('');
+      ev.querySelectorAll('button').forEach(function (b) { b.onclick = function () {
+        if (lock) return; var o = r.opt[+b.dataset.k];
+        if (!o.ok) { bad++; b.disabled = true; sfx.no(); talk(NOPES[bad % NOPES.length], 'mad'); return; }
+        lock = true; i++; b.classList.add('hit'); sfx.stamp(); buzz(50); el.classList.remove('quake'); void el.offsetWidth; el.classList.add('quake');
+        el.querySelector('.press i').style.width = i * 100 / 3 + '%'; talk(r.hit, 'fear');
+        setTimeout(function () { if (over) return; if (i < 3) round(); else confess(); }, 1700);
+      }; });
+    }
+    function confess() {
+      if (!bad && !store.badges.verhoer && G.mode !== 'tutorial') { store.badges.verhoer = 1; G.neu.push('verhoer'); save(); }
+      el.classList.add('broke'); talk('Also gut. Ich war es.', 'fear'); sfx.sting();
+      ev.innerHTML = '<p class="mot grain">' + F.motive + '</p><button class="btn red">Festnehmen</button>'; ev.querySelector('button').onclick = end; ev.querySelector('button').focus({ preventScroll: true });
+    }
+    round();
+  });
 }
 function finale() {
   var P = G.P, N = P.N, V = N - 1, K = P.killer, skipped = false, wake = null;
   $('toast').classList.remove('on'); book(); ui.busy = true; tut = null; $('coach').hidden = true; ui.hl = null; render();
-  if (calm) { ui.busy = false; newspaper(true); return; }
+  hush();
+  if (calm) { verhoer(function () {}).then(function () { ui.busy = false; newspaper(true); }); return; }
   function wait(ms) { return skipped ? Promise.resolve() : new Promise(function (r) { var t = setTimeout(r, ms); wake = function () { clearTimeout(t); r(); }; }); }
   var game = $('game'), fx = $('fx'), sk = document.createElement('button'), rv = null;
   sk.className = 'skip'; sk.textContent = 'Überspringen'; document.body.appendChild(sk);
@@ -586,6 +709,7 @@ function finale() {
     fx.insertAdjacentHTML('beforeend', '<svg class="thread" viewBox="0 0 100 100"><path pathLength="1" d="M' + a + 'Q' + mx + ' ' + my + ' ' + b + '"/></svg>');
     return wait(500);
   }).then(function () { if (skipped) return; go(K, 96 / N); tokEls[K].classList.add('guilty'); sfx.stamp(); buzz([40, 60, 120]); return wait(1700); })
+  .then(function () { if (skipped) return; return verhoer(function (end) { wake = end; }); })
   .then(function () {
     if (skipped) return;
     rv = document.createElement('div'); rv.className = 'reveal';
@@ -600,10 +724,19 @@ function finale() {
   .then(function () { sk.remove(); newspaper(true); if (rv) rv.remove(); ui.busy = false; });
 }
 var QUOTES = ['Ich hätte den Grundriss verbrennen sollen.', 'Ohne die Sitzordnung hätten Sie nichts in der Hand.', 'Eine Zeile weiter südlich, und ich wäre frei.', 'Sie zählen Spalten wie andere Leute Schafe.', 'Alle haben gelogen. Nur ich war schlecht darin.', 'Ich dachte, auf Teppichen hört man keine Schritte.', 'Der Raum war einfach zu klein für drei.', 'Fragen Sie das Regal, es stand daneben.'];
+function gains() {
+  var r = rankOf(store.xp), nx = RANKS[r + 1], lo = RANKS[r][0], sp = nx ? nx[0] - lo : 1, to = nx ? (store.xp - lo) / sp * 100 : 100, from = G.up ? 0 : nx ? Math.max(0, (store.xp - G.gain - lo) / sp * 100) : 100;
+  return '<section class="gain"><div class="rk">' + rankSvg(r) + '</div><div><b>+' + G.gain + ' Punkte</b><span class="meta">' + RANKS[r][1] + (nx ? ', noch ' + (nx[0] - store.xp) + ' bis ' + nx[1] : '') + '</span><div class="xp"><i style="--from:' + from.toFixed(1) + '%;width:' + to.toFixed(1) + '%"></i></div></div>' +
+    (G.neu.length ? '<div class="meds">' + BADGES.filter(function (b) { return G.neu.indexOf(b[0]) >= 0; }).map(function (b, i) { return '<div class="own" style="animation-delay:' + (1.6 + i * 0.25) + 's">' + medal(b, true) + '<b>' + b[1] + '</b></div>'; }).join('') + '</div>' : '') + (G.tr ? '<p class="meta">Spur gesichert: ' + Math.min(NEED, store.trace) + ' von ' + NEED + ' zum Schatten.</p>' : '') + '</section>';
+}
+function promotion(r) {
+  var e = document.createElement('button'); e.className = 'promo'; e.innerHTML = '<span>' + rankSvg(r) + '</span><b>Befördert</b><small>' + RANKS[r][1] + '</small>'; document.body.appendChild(e); sfx.win(); sfx.stamp(); buzz(80);
+  var bye = function () { if (e.isConnected) e.remove(); }; e.onclick = bye; setTimeout(bye, 3600);
+}
 function newspaper(fresh) {
   var P = G.P, F = caseFile(P), K = P.killer, V = P.N - 1, tu = G.mode === 'tutorial', wo = P.rooms[P.room[P.sol[V]]].wo;
   var today = G.mode === 'daily' ? longDate(G.key) : longDate(dkey(new Date()));
-  openOv('<article class="news grain ' + (fresh ? 'spin' : '') + '"><div class="mast">Das Nachtblatt</div><div class="sub"><span>' + today + '</span><span>Extrablatt</span></div><h2>' + F.full(K) + ' des Mordes überführt</h2><div class="pics"><div>' + sceneSvg(P.theme) + '</div><div>' + portrait(P.people[K].id, '#888') + '</div></div><div class="cols"><div><h3>' + F.title + '</h3><p>' + F.place + '. Um ' + F.time + ' starb ' + F.full(V) + ' ' + wo + '. Allein im selben Raum: ' + F.full(K) + ', ' + F.role(K) + '.</p><p style="margin-top:8px">' + F.motive + '</p><p style="margin-top:8px">' + F.clue + '</p><blockquote>«' + QUOTES[TR.hash(P.seed) % QUOTES.length] + '»</blockquote></div><aside class="res"><span class="meta">Fall gelöst in</span><div class="big">' + fmt(G.t) + '</div>' + (G.rec ? '<span class="rec">Neue Bestzeit</span>' : '') + '<dl><dt>Tipps</dt><dd>' + G.tips + '</dd><dt>Falsche Anklagen</dt><dd>' + G.miss + '</dd>' + (tu ? '' : '<dt>Bestzeit ' + TR.LEVELS[P.diff].label + '</dt><dd>' + (store.best[P.diff] ? fmt(store.best[P.diff]) : 'offen') + '</dd>') + (G.mode === 'daily' ? '<dt>Serie</dt><dd>' + store.streak.n + (store.streak.n === 1 ? ' Tag' : ' Tage') + '</dd>' : '') + '</dl></aside></div><div class="row">' + (G.mode === 'endless' ? '<button class="btn" id="nNext">Nächster Fall</button>' : tu ? '<button class="btn" id="nEasy">Ersten echten Fall öffnen</button>' : '<button class="btn" id="nCopy">Ergebnis kopieren</button>') + '<button class="btn alt" id="nHome">Zur Übersicht</button></div></article>');
+  openOv('<article class="news grain ' + (fresh ? 'spin' : '') + '"><div class="mast">Das Nachtblatt</div><div class="sub"><span>' + today + '</span><span>Extrablatt</span></div><h2>' + F.full(K) + ' des Mordes überführt</h2><div class="pics"><div>' + sceneSvg(P.theme) + '</div><div>' + portrait(P.people[K].id, '#888') + '</div></div><div class="cols"><div><h3>' + F.title + '</h3><p>' + F.place + '. Um ' + F.time + ' starb ' + F.full(V) + ' ' + wo + '. Allein im selben Raum: ' + F.full(K) + ', ' + F.role(K) + '.</p><p style="margin-top:8px">' + F.motive + '</p><p style="margin-top:8px">' + F.clue + '</p><blockquote>«' + QUOTES[TR.hash(P.seed) % QUOTES.length] + '»</blockquote></div><aside class="res"><span class="meta">Fall gelöst in</span><div class="big">' + fmt(G.t) + '</div>' + (G.rec ? '<span class="rec">Neue Bestzeit</span>' : '') + '<dl><dt>Tipps</dt><dd>' + G.tips + '</dd><dt>Falsche Anklagen</dt><dd>' + G.miss + '</dd>' + (tu ? '' : '<dt>Bestzeit ' + TR.LEVELS[P.diff].label + '</dt><dd>' + (store.best[P.diff] ? fmt(store.best[P.diff]) : 'offen') + '</dd>') + (G.mode === 'daily' ? '<dt>Serie</dt><dd>' + store.streak.n + (store.streak.n === 1 ? ' Tag' : ' Tage') + '</dd>' : '') + '</dl></aside></div>' + (fresh && !tu ? gains() : '') + '<div class="row">' + (G.mode === 'endless' ? '<button class="btn" id="nNext">Nächster Fall</button>' : tu ? '<button class="btn" id="nEasy">Ersten echten Fall öffnen</button>' : G.mode === 'daily' ? '<button class="btn" id="nCopy">Ergebnis kopieren</button>' : '') + '<button class="btn alt" id="nHome">Zur Übersicht</button></div></article>');
   $('nHome').onclick = function () { closeOv(); showHome(); };
   if ($('nNext')) $('nNext').onclick = function () { newCase('endless', 'E' + Date.now().toString(36) + Math.floor(Math.random() * 1e6), P.diff, ''); };
   if ($('nEasy')) $('nEasy').onclick = function () { askEndless('leicht'); };
@@ -613,6 +746,7 @@ function newspaper(fresh) {
     try { navigator.clipboard.writeText(t).then(function () { toast('Ergebnis kopiert.'); }, function () { toast('Kopieren ist hier nicht möglich.'); }); } catch (e) { toast('Kopieren ist hier nicht möglich.'); }
   };
   if (fresh) {
+    if (G.up) setTimeout(function () { promotion(G ? G.up : 1); }, calm ? 300 : 2000);
     sfx.paper(); setTimeout(sfx.win, 900);
     if (!calm) for (var i = 0; i < 46; i++) { var s = document.createElement('i'); s.className = 'snip'; s.style.cssText = 'left:' + Math.random() * 100 + 'vw;background:' + ['#f3e8cf', '#f2c14e', '#a9c3c6', '#1d1a22', '#c3cf9f'][i % 5] + ';--dx:' + (Math.random() * 160 - 80) + 'px;--rot:' + (Math.random() * 1400 - 700) + 'deg;animation-duration:' + (2.6 + Math.random() * 2.6) + 's;animation-delay:' + (0.9 + Math.random() * 1.2) + 's'; document.body.appendChild(s); s.addEventListener('animationend', function () { this.remove(); }); }
   }
@@ -622,7 +756,7 @@ function newspaper(fresh) {
    App-Betrieb: Zurück-Taste, Installation, Offline
    ============================================================ */
 function goBack() {
-  var sk = document.querySelector('.skip');
+  var sk = document.querySelector('.skip') || document.querySelector('.verh .weg');
   if (sk) { sk.click(); return true; }
   if (ui.busy) return true;
   if (!$('ov').hidden) {

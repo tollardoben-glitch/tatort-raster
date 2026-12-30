@@ -103,15 +103,18 @@ function portrait(id, tint, o) {
   if (L.face === 'beard') s += P('M' + (50 - w) + ' 44C' + (52 - w) + ' 54 40 55 43 55C47 53 53 53 57 55C60 55 ' + (48 + w) + ' 54 ' + (50 + w) + ' 44C' + (51 + w) + ' 62 62 77 50 78C38 77 ' + (49 - w) + ' 62 ' + (50 - w) + ' 44Z', h) + P('M50 78C62 77 ' + (51 + w) + ' 62 ' + (50 + w) + ' 44L56 57Z', INK, 'opacity=".25"');
   /* Augen, Brauen, Nase, Mund */
   var fem = TR.PEOPLE.filter(function (p) { return p.id === id; })[0].g === 'f';
+  var br = '', lid = '';
   [-1, 1].forEach(function (d) {
     var x = 50 + d * 8.2;
+    lid += E(x, 45, 5, 3.6, d > 0 ? sk[1] : sk[0]) + S('M' + (x - 4.4) + ' 45.500C' + (x - 2) + ' 47.800 ' + (x + 2) + ' 47.800 ' + (x + 4.4) + ' 45.500', INK, 1.5);
     s += P('M' + (x - 4.2) + ' 45.500C' + (x - 2) + ' 42 ' + (x + 2) + ' 42 ' + (x + 4.2) + ' 45C' + (x + 2) + ' 47.500 ' + (x - 2) + ' 47.500 ' + (x - 4.2) + ' 45.500Z', '#fffaf0');
     s += E(x + 0.6, 45, 2, 2.2, INK) + E(x - 0.1, 44.2, 0.7, 0.7, '#fff');
     s += S('M' + (x - 4.4) + ' 45.300C' + (x - 2) + ' 41.800 ' + (x + 2) + ' 41.800 ' + (x + 4.4) + ' 45', INK, fem ? 1.7 : 1.2);
     if (fem) s += S('M' + (x + d * 4.2) + ' 44.800l' + d * 2 + ' -1.800', INK, 1.3);
-    s += S('M' + (x - d * 4.4) + ' ' + (L.wear === 'fur' ? 37 : 39.5) + 'C' + x + ' ' + (fem ? 35.5 : 36.8) + ' ' + (x + d * 3) + ' ' + (fem ? 36 : 37.2) + ' ' + (x + d * 5.6) + ' 39', L.old || h === '#d9b15c' ? '#7d6f62' : h, fem ? 1.5 : 2.6);
+    br += S('M' + (x - d * 4.4) + ' ' + (L.wear === 'fur' ? 37 : 39.5) + 'C' + x + ' ' + (fem ? 35.5 : 36.8) + ' ' + (x + d * 3) + ' ' + (fem ? 36 : 37.2) + ' ' + (x + d * 5.6) + ' 39', L.old || h === '#d9b15c' ? '#7d6f62' : h, fem ? 1.5 : 2.6);
     if (L.old) s += S('M' + (x - 3) + ' 49.500C' + x + ' 51 ' + (x + 2) + ' 50.500 ' + (x + 3.5) + ' 49.500', sk[1], 1);
   });
+  s += '<g class="lid" opacity="0">' + lid + '</g><g class="brow">' + br + '</g>';
   s += S('M51.500 44C52 48 53.500 51 54 53C53 55 50 55 48.500 54', L.skin > 2 ? '#3a2015' : '#7d4d31', 1.4);
   if (fem) s += P('M44.500 61C47 58.800 49 59.200 50 59.800C51 59.200 53 58.800 55.500 61C53 64.500 47 64.500 44.500 61Z', L.skin > 2 ? '#4a2330' : '#7a3f4f') + S('M44.500 61C48 61.800 52 61.800 55.500 61', INK, 0.8);
   else s += S('M44.500 61.500C48 ' + (L.face === 'beard' ? 63 : 62) + ' 52 62.500 56 60.500', INK, 1.5);
@@ -119,6 +122,7 @@ function portrait(id, tint, o) {
   if (L.face === 'walrus') s += P('M38 61C40 54 47 54 50 56C53 54 60 54 62 61C58 63 54 62 50 60C46 62 42 63 38 61Z', h);
   if (L.face === 'handlebar') s += P('M50 56.500C46 54.500 42 57 39 59C36 60 35 57 36 55C33 58 35 63 40 62C45 61 48 60 50 59C52 60 55 61 60 62C65 63 67 58 64 55C65 57 64 60 61 59C58 57 54 54.500 50 56.500Z', h);
   if (L.face === 'goatee') s += P('M44 64C47 66 53 66 56 64C57 71 53 76 50 77C47 76 43 71 44 64Z', h) + S('M44 57.500C47 56 53 56 56 57.500', h, 2);
+  s += '<g class="mo" opacity="0">' + E(50, 61.6, 4.4, 3.4, '#35131c') + E(50, 63.2, 2.6, 1.3, '#9c5560') + '</g>';
   /* Haare vorn und Hüte */
   var front = {
     wave: 'M31 46C27 24 40 14 54 15C66 16 73 28 69 46C68 38 64 29 57 24C54 34 43 34 36 40C33 43 32 45 31 46Z',
@@ -147,6 +151,7 @@ function portrait(id, tint, o) {
   if (L.hair === 'beret') { side(); s += P('M27 28C20 12 42 5 58 8C78 11 82 26 69 30C58 27 40 27 27 28Z', tint) + P('M27 28C20 12 42 5 58 8C78 11 82 26 69 30C58 27 40 27 27 28Z', INK, 'opacity=".3"') + P('M31 27C40 24 60 24 69 28V32C60 29 40 29 31 32Z', INK) + S('M54 8L56 3', INK, 2.4); }
   if (L.hair === 'cap') { side(); s += P('M26 22C28 9 72 9 74 22L69 30H31Z', '#27364f') + P('M31 25H69V31H31Z', '#141c2b') + P('M32 31C42 29 58 29 68 31C66 39 56 36 50 36C44 36 34 39 32 31Z', INK) + P('M50 13L52 18H57L53 21L54.500 25.500L50 23L45.500 25.500L47 21L43 18H48Z', LAMP); }
   if (L.hair === 'cloche') s += P('M28 44C23 14 40 7 50 7C60 7 77 14 72 44C66 36 60 34 50 34C40 34 34 36 28 44Z', tint) + P('M58 9C72 12 76 24 72 44C68 38 64 36 60 35Z', INK, 'opacity=".28"') + S('M29.500 34C38 27 62 27 70.500 34', INK, 4) + '<circle cx="66" cy="29" r="5" fill="#fbf4e2" stroke="' + INK + '"/><circle cx="66" cy="29" r="1.800" fill="' + INK + '"/>';
+  s += '<g class="sw" opacity="0"><path d="M35 33C32 38 33 41 35 41S38 38 35 33ZM66 36C63 41 64 44 66 44S69 41 66 36Z" fill="#cfe8ee" stroke="' + INK + '" stroke-width=".7"/></g>';
   /* Brillen und Schmuck */
   if (L.eye === 'round') s += '<g fill="#fff" fill-opacity=".18" stroke="' + INK + '" stroke-width="1.700"><circle cx="41.500" cy="45" r="6.600"/><circle cx="58.500" cy="45" r="6.600"/><path d="M48 44C49 43 51 43 52 44M35 44L' + (50 - w) + ' 43M65 44L' + (50 + w) + ' 43"/></g>';
   if (L.eye === 'square') s += '<g fill="#fff" fill-opacity=".16" stroke="' + INK + '" stroke-width="2.200"><rect x="34" y="40" width="14" height="10" rx="2"/><rect x="52" y="40" width="14" height="10" rx="2"/><path d="M48 43.500H52"/></g>';
@@ -206,6 +211,8 @@ function boardRaw(P) {
     if (wall(id, lf)) { shade += '<rect x="' + c * U + '" y="' + r * U + '" width="20" height="100" fill="url(#shL)"/>'; walls += 'M' + c * U + ' ' + r * U + 'v100'; } else thin += 'M' + c * U + ' ' + (r * U + 8) + 'v84';
   }
   walls += 'M0 ' + W + 'h' + W + 'M' + W + ' 0v' + W;
+  /* Dunkelheit je Raum: liegt unter Objekten, Wänden und Schildern */
+  var dark = P.rooms.map(function (_, ri) { return '<g class="rm" data-rm="' + ri + '">' + P.room.map(function (x, i) { return x === ri ? '<rect x="' + (i % N) * U + '" y="' + ((i / N) | 0) * U + '" width="100.500" height="100.500"/>' : ''; }).join('') + '</g>'; }).join('');
   /* Raumschilder: oberster Lauf mit genug Breite */
   var labels = '', tagged = {};
   P.rooms.forEach(function (R, ri) {
@@ -248,7 +255,7 @@ function boardRaw(P) {
     if (rng() < 0.45) win += 'M0 ' + (i * U + 25) + 'v50'; if (rng() < 0.45) win += 'M' + W + ' ' + (i * U + 25) + 'v50';
   }
   return '<svg class="plan" viewBox="-8 -8 ' + (W + 16) + ' ' + (W + 16) + '" aria-hidden="true">' + s + floor + '<path d="' + thin + '" stroke="' + INK + '" stroke-width="2" stroke-dasharray="3 7" stroke-linecap="round" opacity=".45"/>' + shade +
-    '<rect width="' + W + '" height="' + W + '" fill="url(#lamp)"/>' + objs + '<path d="' + walls + '" stroke="' + INK + '" stroke-width="13" stroke-linecap="square"/><path d="' + walls + '" stroke="#4a4350" stroke-width="3" opacity=".8"/>' + doors +
+    '<rect width="' + W + '" height="' + W + '" fill="url(#lamp)"/>' + dark + objs + '<path d="' + walls + '" stroke="' + INK + '" stroke-width="13" stroke-linecap="square"/><path d="' + walls + '" stroke="#4a4350" stroke-width="3" opacity=".8"/>' + doors +
     '<path d="' + win + '" stroke="#bcd6da" stroke-width="7"/><path d="' + win + '" stroke="' + INK + '" stroke-width="1.500"/>' + labels + '</svg>';
 }
 

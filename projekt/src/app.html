@@ -21,7 +21,7 @@
     <button id="menu" aria-label="Menü"></button>
   </header>
   <div class="bw"><div class="cl" aria-hidden="true"></div><div class="rl" aria-hidden="true"></div>
-    <div id="board"><div id="plan"></div><div id="cells" role="grid" aria-label="Grundriss"></div><div id="toks"></div><div id="fx"></div></div>
+    <div id="board"><div id="plan"></div><div id="torch"><i></i></div><div id="cells" role="grid" aria-label="Grundriss"></div><div id="toks"></div><div id="fx"></div></div>
   </div>
   <div class="strip" id="strip"></div>
   <div class="tools">
@@ -31,10 +31,11 @@
     <button class="tl" id="tip" aria-label="Tipp"></button>
     <button class="btn red" id="accuse" disabled>Anklagen</button>
   </div>
-  <aside class="side grain"><ul id="clues"></ul><div class="coach" id="coach" aria-live="polite" hidden></div></aside>
+  <aside class="side grain"><ul id="clues"></ul><div class="say" id="say" hidden></div><div class="coach" id="coach" aria-live="polite" hidden></div></aside>
 </section>
 <main id="home"></main>
 <div id="ov" role="dialog" aria-modal="true" hidden></div>
+<div id="bolt"></div>
 <div id="toast" role="status"></div>
 <noscript>Tatort-Raster braucht JavaScript.</noscript>
 <script id="engine">
@@ -43,6 +44,7 @@
 <script>
 /*STORIES*/
 /*ART*/
+/*EXTRA*/
 </script>
 <script>
 /*APP*/
