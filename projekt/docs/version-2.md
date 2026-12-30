@@ -7,3 +7,7 @@ Ziel: Beim Rätseln passiert mehr, und es gibt einen Grund weiterzuspielen.
 - Verhör in 3 Runden vor der Verhaftung. Generierter Jazz, abschaltbar.
 Bleibt gleich: Regeln, engine.js, Fall des Tages, bestehende Spielstände, offline, eine HTML-Datei.
 Ansatz: Zusatzmodul extra.js statt Umbau. Eine Spiel-Engine oder Audiodateien wurden verworfen (Grösse, Offline, keine Bibliotheken).
+
+## Meine Figur (Eastereggs)
+Name, Aussehen, Spruch, Begleiter und Tag gibt man in der App ein. Die Angaben bleiben im Speicher des Geräts und kommen nie in diesen öffentlichen Code.
+Die Figur übernimmt nur Name und Bild einer Person, das Rätsel bleibt gleich. Im Fall des Tages erscheint sie nicht, damit alle denselben Fall haben.

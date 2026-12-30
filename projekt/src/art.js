@@ -102,7 +102,7 @@ function portrait(id, tint, o) {
   if (L.face === 'stubble') s += P('M' + (51 - w) + ' 52C40 58 42 56 50 56C58 56 60 58 ' + (49 + w) + ' 52C' + (49 + w) + ' 62 60 ' + yb + ' 54 ' + yb + 'H46C40 ' + yb + ' ' + (51 - w) + ' 62 ' + (51 - w) + ' 52Z', INK, 'opacity=".2"');
   if (L.face === 'beard') s += P('M' + (50 - w) + ' 44C' + (52 - w) + ' 54 40 55 43 55C47 53 53 53 57 55C60 55 ' + (48 + w) + ' 54 ' + (50 + w) + ' 44C' + (51 + w) + ' 62 62 77 50 78C38 77 ' + (49 - w) + ' 62 ' + (50 - w) + ' 44Z', h) + P('M50 78C62 77 ' + (51 + w) + ' 62 ' + (50 + w) + ' 44L56 57Z', INK, 'opacity=".25"');
   /* Augen, Brauen, Nase, Mund */
-  var fem = TR.PEOPLE.filter(function (p) { return p.id === id; })[0].g === 'f';
+  var fem = (L.g || TR.PEOPLE.filter(function (p) { return p.id === id; })[0].g) === 'f';
   var br = '', lid = '';
   [-1, 1].forEach(function (d) {
     var x = 50 + d * 8.2;
@@ -266,7 +266,7 @@ function sceneRaw(name) {
   var g = TR.Rng('szene' + name), s = '', d = '', q = 'sc' + name;
   function sky(a, b, m) { d += '<linearGradient id="' + q + 's" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset=".6" stop-color="' + b + '"/><stop offset="1" stop-color="' + (m || b) + '"/></linearGradient>'; return '<rect width="800" height="450" fill="url(#' + q + 's)"/>'; }
   function stars(n, h) { return '<g fill="#f7edd6">' + rep(n, function (i) { return '<circle class="' + (i % 4 ? '' : 'tw') + '" style="animation-delay:' + (-g() * 4).toFixed(1) + 's" cx="' + g.int(800) + '" cy="' + g.int(h) + '" r="' + (0.6 + g() * 1.3).toFixed(1) + '" opacity="' + (0.35 + g() * 0.6).toFixed(2) + '"/>'; }) + '</g>'; }
-  function moon(x, y, r) { d += '<radialGradient id="' + q + 'm"><stop offset="0" stop-color="#fff1c4" stop-opacity=".55"/><stop offset="1" stop-color="#fff1c4" stop-opacity="0"/></radialGradient>'; return '<circle cx="' + x + '" cy="' + y + '" r="' + r * 3 + '" fill="url(#' + q + 'm)"/><circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#f9eecb"/><g fill="#e2d2a2"><circle cx="' + (x - r * 0.3) + '" cy="' + (y - r * 0.2) + '" r="' + r * 0.2 + '"/><circle cx="' + (x + r * 0.3) + '" cy="' + (y + r * 0.3) + '" r="' + r * 0.14 + '"/><circle cx="' + (x + r * 0.15) + '" cy="' + (y - r * 0.5) + '" r="' + r * 0.1 + '"/></g>'; }
+  function moon(x, y, r) { d += '<radialGradient id="' + q + 'm"><stop offset="0" stop-color="#fff1c4" stop-opacity=".55"/><stop offset="1" stop-color="#fff1c4" stop-opacity="0"/></radialGradient>'; return '<circle cx="' + x + '" cy="' + y + '" r="' + r * 3 + '" fill="url(#' + q + 'm)"/><circle cx="' + x + '" cy="' + y + '" r="' + r + '" class="mond" fill="#f9eecb"/><g fill="#e2d2a2"><circle cx="' + (x - r * 0.3) + '" cy="' + (y - r * 0.2) + '" r="' + r * 0.2 + '"/><circle cx="' + (x + r * 0.3) + '" cy="' + (y + r * 0.3) + '" r="' + r * 0.14 + '"/><circle cx="' + (x + r * 0.15) + '" cy="' + (y - r * 0.5) + '" r="' + r * 0.1 + '"/></g>'; }
   function win(x, y, w, h, off) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + (off ? '#35304a' : LAMP) + '"' + (!off && g() < 0.18 ? ' class="flick" style="animation-delay:' + (-g() * 6).toFixed(1) + 's"' : '') + '/>'; }
   function detective(x, y, k) {
     return '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')"><path d="M-6 0L-150 74L-60 74L22 0Z" fill="#0b0912" opacity=".5"/>' +

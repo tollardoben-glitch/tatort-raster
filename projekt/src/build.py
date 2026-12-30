@@ -5,7 +5,7 @@ for fam,w,n in [('Special Elite',400,'special-elite-latin-400-normal'),('Vollkor
     b=base64.b64encode(open(os.path.join(d,'fonts',n+'.woff2'),'rb').read()).decode()
     f+="@font-face{font-family:'%s';font-weight:%d;font-display:swap;src:url(data:font/woff2;base64,%s) format('woff2')}\n"%(fam,w,b)
 h=r('app.html')
-for k,v in [('FONTS',f),('CSS',r('style.css')),('ENGINE',r('engine.js')),('STORIES',r('stories.js')),('ART',r('art.js')),('EXTRA',r('extra.js')),('APP',r('app.js'))]: h=h.replace('/*%s*/'%k,v)
+for k,v in [('FONTS',f),('CSS',r('style.css')),('ENGINE',r('engine.js')),('STORIES',r('stories.js')),('ART',r('art.js')),('EXTRA',r('extra.js')),('ICH',r('ich.js')),('APP',r('app.js'))]: h=h.replace('/*%s*/'%k,v)
 o=os.path.join(d,'..','tatort-raster.html');open(o,'w',encoding='utf-8').write(h);print(os.path.getsize(o)//1024,'KB')
 
 # Installierbare Web-App (Ordner pwa/)

@@ -108,18 +108,19 @@ function caseFile(P) {
   var S = P.diff === 'tutorial' ? { t: 'Der erste Fall', ort: 'Berghaus Anfang', zeit: '20.15 Uhr',
       i: 'Dein erster Abend bei der Kripo, und schon klingelt das Telefon. {O}, {R}, liegt tot in der Bibliothek. Drei Verdächtige, drei Räume, und deine Vorgesetzte schaut dir über die Schulter.',
       m: ['{o} hatte ein ausgeliehenes Buch nie zurückgegeben. Darin lag ein Brief, den {M} um jeden Preis zurückhaben wollte.'], f: 'Zwischen zwei Regalen fehlt genau ein Band. Er liegt unter dem Bett, mitsamt dem Brief.' }
+    : /^mond-/.test(P.seed) ? egoStory(P)
     : /^schatten-/.test(P.seed) ? { t: 'Der Schatten', ort: 'Adresse unbekannt', zeit: '00.00 Uhr',
       i: 'Zwölf Karten, zwölf Spuren, eine Einladung. Als du eintriffst, ist {O}, {R}, bereits tot, und alle Türen fallen ins Schloss. Eine dieser Personen hat jeden deiner Fälle geschrieben.',
       m: ['{M} war früher selbst bei der Mordkommission und wurde vergessen. Jeder Fall war eine Prüfung, und du hast sie alle bestanden. {o} wusste davon und wollte reden.', '{M} hat Fremden Pläne für den perfekten Mord verkauft. Nur eine Person hat die Handschrift erkannt: {o}.'],
       f: 'In der Manteltasche steckt ein Stapel schwarzer Karten. Die Tinte auf der obersten ist noch feucht.' }
     : STORIES[P.theme][P.story];
   var V = P.N - 1, roles = TR.Rng(P.seed + '|rollen').shuffle(ROLES[P.theme].slice()).slice(0, P.N);
-  var role = function (p) { return roles[p][P.people[p].g === 'f' ? 1 : 0]; };
-  var full = function (p) { return P.people[p].n + ' ' + P.people[p].sn; };
+  var role = function (p) { return P.people[p].r || roles[p][P.people[p].g === 'f' ? 1 : 0]; };
+  var full = function (p) { return (P.people[p].n + ' ' + P.people[p].sn).trim(); };
   var K = P.killer;
   function fill(s) {
     return s.replace(/\{O\}/g, full(V)).replace(/\{o\}/g, P.people[V].n).replace(/\{M\}/g, full(K)).replace(/\{m\}/g, P.people[K].n)
       .replace(/\{R\}/g, (P.people[V].g === 'f' ? 'die ' : 'der ') + role(V));
   }
-  return { title: S.t, place: S.ort, time: S.zeit, intro: fill(S.i), motive: fill(S.m[P.diff === 'tutorial' ? 0 : P.motive]), clue: S.f, role: role, full: full };
+  return { title: S.t, place: S.ort, time: S.zeit, intro: fill(S.i), motive: fill(S.m[P.diff === 'tutorial' || S.m.length < 2 ? 0 : P.motive]), clue: S.f, role: role, full: full };
 }

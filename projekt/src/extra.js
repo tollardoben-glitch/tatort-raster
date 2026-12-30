@@ -18,7 +18,8 @@ var BADGES = [
   ['kopf', 'Klarer Kopf', 'Schwerer Fall ohne Tipps', '8×8'], ['t1', 'Blitzverhaftung', 'Leichter Fall unter 1 Minute', '1′'], ['t2', 'Heisse Spur', 'Mittlerer Fall unter 3 Minuten', '3′'], ['t3', 'Meisterhirn', 'Schwerer Fall unter 8 Minuten', '8′'],
   ['s3', 'Drangeblieben', '3 Tagesfälle in Serie', '3T'], ['s7', 'Wochendienst', '7 Tagesfälle in Serie', '7T'], ['s30', 'Dauerdienst', '30 Tagesfälle in Serie', '30T'], ['rein', 'Weisse Weste', '10 Fälle in Folge ohne falsche Anklage', '10'],
   ['berghotel', 'Bergluft', '3 Fälle im Berghotel', 'berg'], ['nachtzug', 'Fahrschein', '3 Fälle im Nachtzug', 'zug'], ['museum', 'Kunstauge', '3 Fälle im Museum', 'saeule'], ['weingut', 'Feine Nase', '3 Fälle auf dem Weingut', 'traube'], ['theater', 'Premiere', '3 Fälle im Theater', 'maske'], ['welt', 'Überall gewesen', 'Alle fünf Schauplätze gelöst', 'welt'],
-  ['nacht', 'Nachtschicht', 'Löse einen Fall nach Mitternacht', 'mond'], ['frueh', 'Frühdienst', 'Löse einen Fall vor 7 Uhr', 'sonne'], ['verhoer', 'Eiskaltes Verhör', 'Verhör ohne falschen Beweis', 'hand'], ['schatten', 'Schattenjagd', 'Überführe den Schatten', 'auge']
+  ['nacht', 'Nachtschicht', 'Löse einen Fall nach Mitternacht', 'mond'], ['frueh', 'Frühdienst', 'Löse einen Fall vor 7 Uhr', 'sonne'], ['verhoer', 'Eiskaltes Verhör', 'Verhör ohne falschen Beweis', 'hand'], ['schatten', 'Schattenjagd', 'Überführe den Schatten', 'auge'],
+  ['insider', 'Insider', 'Geheim. Beginnt bei «Meine Figur»', '★']
 ];
 function medal(b, own) {
   var g = GLYPH[b[3]] ? '<path transform="translate(50 60)" d="' + GLYPH[b[3]] + '" fill="none" stroke="' + INK + '" stroke-width="3.200" stroke-linejoin="round" stroke-linecap="round"/>' : '<text x="50" y="69" text-anchor="middle" font-size="' + (b[3].length > 2 ? 19 : 26) + '" font-weight="900" fill="' + INK + '">' + b[3] + '</text>';
@@ -44,7 +45,7 @@ var MOODS = [['Muss das sein?', 'Kann ich jetzt gehen?'], ['Notieren Sie das gen
 function speech(P, p) {
   var m = MOODS[TR.hash(P.seed + P.people[p].id) % MOODS.length], n = P.people[p].n;
   var t = P.clues.filter(function (c) { return c.p === p; }).map(function (c) { return TR.clueText(P, c).replace(n + ' ', 'Ich ').replace(/in (ihrem|seinem) Raum/, 'in meinem Raum'); });
-  return { a: m[0], t: t.join(' '), z: m[1] };
+  return { a: m[0], t: t.join(' '), z: P.people[p].q || m[1] };
 }
 
 /* ---------- Verhör ---------- */

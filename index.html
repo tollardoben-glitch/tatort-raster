@@ -380,6 +380,24 @@ html{overscroll-behavior:none}
 @media(max-height:480px) and (max-width:780px){.lampe{left:116px}}
 @media(max-width:600px) and (max-height:620px){.say em{display:none}}
 
+/* Meine Figur und Geheimnisse */
+.mond.tap{animation:mt .3s}@keyframes mt{50%{fill:#fff;stroke:#fff1c4;stroke-width:12}}
+.fig label{display:block;font:400 15px/1.2 var(--type);color:var(--ink2)}
+.fig input,.fig select{display:block;width:100%;min-height:46px;margin-top:4px;padding:8px 10px;font:600 17px/1.2 var(--serif);color:var(--ink);background:#fffaf0;border:2px solid var(--ink);border-radius:0;appearance:none;-webkit-appearance:none}
+.fig select{padding-right:26px;background:#fffaf0 linear-gradient(45deg,transparent 50%,var(--ink) 50%) calc(100% - 10px) 50%/8px 8px no-repeat}
+.fig .w{margin-bottom:12px}.figtop{display:grid;grid-template-columns:118px minmax(0,1fr);gap:14px;align-items:start;margin:14px 0 0}
+#fPic{border:3px solid var(--ink);transform:rotate(-2deg);box-shadow:0 5px 10px #0005}#fPic .por{display:block;width:100%;height:auto;aspect-ratio:1}
+.fig .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:12px;margin:2px 0 14px}
+.pal{position:absolute;bottom:100%;width:44px;height:40px;margin-left:-22px;padding:0;background:none;border:0;overflow:hidden;z-index:3;min-height:0}
+.pal span{position:absolute;left:8px;bottom:-5px;width:28px;transform:translateY(100%);animation:guck 9s 3s infinite}.pal svg{display:block;width:100%}
+@keyframes guck{0%,8%{transform:translateY(100%)}14%,62%{transform:translateY(0)}38%{transform:translateY(0) rotate(5deg)}70%,100%{transform:translateY(100%)}}
+.pal.hop span{animation:hop .5s 2 forwards}@keyframes hop{0%,100%{transform:none}45%{transform:translateY(-9px) rotate(-8deg)}}
+#game.fin .pal{display:none}@media(prefers-reduced-motion:reduce){.pal span{animation:none;transform:none}}
+.extra{position:relative;z-index:2;width:min(620px,calc(100% - 28px));margin:0 auto 60px;padding:14px 18px 12px;background-color:var(--paper);text-align:center;transform:rotate(-1.2deg);box-shadow:0 10px 24px #0009;border-top:5px double var(--ink)}
+.extra small,.extra span{display:block;font:400 15px/1.25 var(--type);color:var(--ink2)}.extra b{display:block;font:900 26px/1.1 var(--serif);margin:5px 0;overflow-wrap:anywhere}
+@media(max-width:359px){.idc{grid-template-columns:54px minmax(0,1fr);gap:10px}.idc b{font-size:16.5px}.gain>div>b{font-size:23px}}
+.idc .meta,.gain .meta{overflow-wrap:anywhere;hyphens:auto}
+
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -1279,20 +1297,21 @@ function caseFile(P) {
   var S = P.diff === 'tutorial' ? { t: 'Der erste Fall', ort: 'Berghaus Anfang', zeit: '20.15 Uhr',
       i: 'Dein erster Abend bei der Kripo, und schon klingelt das Telefon. {O}, {R}, liegt tot in der Bibliothek. Drei Verdächtige, drei Räume, und deine Vorgesetzte schaut dir über die Schulter.',
       m: ['{o} hatte ein ausgeliehenes Buch nie zurückgegeben. Darin lag ein Brief, den {M} um jeden Preis zurückhaben wollte.'], f: 'Zwischen zwei Regalen fehlt genau ein Band. Er liegt unter dem Bett, mitsamt dem Brief.' }
+    : /^mond-/.test(P.seed) ? egoStory(P)
     : /^schatten-/.test(P.seed) ? { t: 'Der Schatten', ort: 'Adresse unbekannt', zeit: '00.00 Uhr',
       i: 'Zwölf Karten, zwölf Spuren, eine Einladung. Als du eintriffst, ist {O}, {R}, bereits tot, und alle Türen fallen ins Schloss. Eine dieser Personen hat jeden deiner Fälle geschrieben.',
       m: ['{M} war früher selbst bei der Mordkommission und wurde vergessen. Jeder Fall war eine Prüfung, und du hast sie alle bestanden. {o} wusste davon und wollte reden.', '{M} hat Fremden Pläne für den perfekten Mord verkauft. Nur eine Person hat die Handschrift erkannt: {o}.'],
       f: 'In der Manteltasche steckt ein Stapel schwarzer Karten. Die Tinte auf der obersten ist noch feucht.' }
     : STORIES[P.theme][P.story];
   var V = P.N - 1, roles = TR.Rng(P.seed + '|rollen').shuffle(ROLES[P.theme].slice()).slice(0, P.N);
-  var role = function (p) { return roles[p][P.people[p].g === 'f' ? 1 : 0]; };
-  var full = function (p) { return P.people[p].n + ' ' + P.people[p].sn; };
+  var role = function (p) { return P.people[p].r || roles[p][P.people[p].g === 'f' ? 1 : 0]; };
+  var full = function (p) { return (P.people[p].n + ' ' + P.people[p].sn).trim(); };
   var K = P.killer;
   function fill(s) {
     return s.replace(/\{O\}/g, full(V)).replace(/\{o\}/g, P.people[V].n).replace(/\{M\}/g, full(K)).replace(/\{m\}/g, P.people[K].n)
       .replace(/\{R\}/g, (P.people[V].g === 'f' ? 'die ' : 'der ') + role(V));
   }
-  return { title: S.t, place: S.ort, time: S.zeit, intro: fill(S.i), motive: fill(S.m[P.diff === 'tutorial' ? 0 : P.motive]), clue: S.f, role: role, full: full };
+  return { title: S.t, place: S.ort, time: S.zeit, intro: fill(S.i), motive: fill(S.m[P.diff === 'tutorial' || S.m.length < 2 ? 0 : P.motive]), clue: S.f, role: role, full: full };
 }
 
 /* ============================================================
@@ -1399,7 +1418,7 @@ function portrait(id, tint, o) {
   if (L.face === 'stubble') s += P('M' + (51 - w) + ' 52C40 58 42 56 50 56C58 56 60 58 ' + (49 + w) + ' 52C' + (49 + w) + ' 62 60 ' + yb + ' 54 ' + yb + 'H46C40 ' + yb + ' ' + (51 - w) + ' 62 ' + (51 - w) + ' 52Z', INK, 'opacity=".2"');
   if (L.face === 'beard') s += P('M' + (50 - w) + ' 44C' + (52 - w) + ' 54 40 55 43 55C47 53 53 53 57 55C60 55 ' + (48 + w) + ' 54 ' + (50 + w) + ' 44C' + (51 + w) + ' 62 62 77 50 78C38 77 ' + (49 - w) + ' 62 ' + (50 - w) + ' 44Z', h) + P('M50 78C62 77 ' + (51 + w) + ' 62 ' + (50 + w) + ' 44L56 57Z', INK, 'opacity=".25"');
   /* Augen, Brauen, Nase, Mund */
-  var fem = TR.PEOPLE.filter(function (p) { return p.id === id; })[0].g === 'f';
+  var fem = (L.g || TR.PEOPLE.filter(function (p) { return p.id === id; })[0].g) === 'f';
   var br = '', lid = '';
   [-1, 1].forEach(function (d) {
     var x = 50 + d * 8.2;
@@ -1563,7 +1582,7 @@ function sceneRaw(name) {
   var g = TR.Rng('szene' + name), s = '', d = '', q = 'sc' + name;
   function sky(a, b, m) { d += '<linearGradient id="' + q + 's" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset=".6" stop-color="' + b + '"/><stop offset="1" stop-color="' + (m || b) + '"/></linearGradient>'; return '<rect width="800" height="450" fill="url(#' + q + 's)"/>'; }
   function stars(n, h) { return '<g fill="#f7edd6">' + rep(n, function (i) { return '<circle class="' + (i % 4 ? '' : 'tw') + '" style="animation-delay:' + (-g() * 4).toFixed(1) + 's" cx="' + g.int(800) + '" cy="' + g.int(h) + '" r="' + (0.6 + g() * 1.3).toFixed(1) + '" opacity="' + (0.35 + g() * 0.6).toFixed(2) + '"/>'; }) + '</g>'; }
-  function moon(x, y, r) { d += '<radialGradient id="' + q + 'm"><stop offset="0" stop-color="#fff1c4" stop-opacity=".55"/><stop offset="1" stop-color="#fff1c4" stop-opacity="0"/></radialGradient>'; return '<circle cx="' + x + '" cy="' + y + '" r="' + r * 3 + '" fill="url(#' + q + 'm)"/><circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#f9eecb"/><g fill="#e2d2a2"><circle cx="' + (x - r * 0.3) + '" cy="' + (y - r * 0.2) + '" r="' + r * 0.2 + '"/><circle cx="' + (x + r * 0.3) + '" cy="' + (y + r * 0.3) + '" r="' + r * 0.14 + '"/><circle cx="' + (x + r * 0.15) + '" cy="' + (y - r * 0.5) + '" r="' + r * 0.1 + '"/></g>'; }
+  function moon(x, y, r) { d += '<radialGradient id="' + q + 'm"><stop offset="0" stop-color="#fff1c4" stop-opacity=".55"/><stop offset="1" stop-color="#fff1c4" stop-opacity="0"/></radialGradient>'; return '<circle cx="' + x + '" cy="' + y + '" r="' + r * 3 + '" fill="url(#' + q + 'm)"/><circle cx="' + x + '" cy="' + y + '" r="' + r + '" class="mond" fill="#f9eecb"/><g fill="#e2d2a2"><circle cx="' + (x - r * 0.3) + '" cy="' + (y - r * 0.2) + '" r="' + r * 0.2 + '"/><circle cx="' + (x + r * 0.3) + '" cy="' + (y + r * 0.3) + '" r="' + r * 0.14 + '"/><circle cx="' + (x + r * 0.15) + '" cy="' + (y - r * 0.5) + '" r="' + r * 0.1 + '"/></g>'; }
   function win(x, y, w, h, off) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + (off ? '#35304a' : LAMP) + '"' + (!off && g() < 0.18 ? ' class="flick" style="animation-delay:' + (-g() * 6).toFixed(1) + 's"' : '') + '/>'; }
   function detective(x, y, k) {
     return '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')"><path d="M-6 0L-150 74L-60 74L22 0Z" fill="#0b0912" opacity=".5"/>' +
@@ -1671,7 +1690,8 @@ var BADGES = [
   ['kopf', 'Klarer Kopf', 'Schwerer Fall ohne Tipps', '8×8'], ['t1', 'Blitzverhaftung', 'Leichter Fall unter 1 Minute', '1′'], ['t2', 'Heisse Spur', 'Mittlerer Fall unter 3 Minuten', '3′'], ['t3', 'Meisterhirn', 'Schwerer Fall unter 8 Minuten', '8′'],
   ['s3', 'Drangeblieben', '3 Tagesfälle in Serie', '3T'], ['s7', 'Wochendienst', '7 Tagesfälle in Serie', '7T'], ['s30', 'Dauerdienst', '30 Tagesfälle in Serie', '30T'], ['rein', 'Weisse Weste', '10 Fälle in Folge ohne falsche Anklage', '10'],
   ['berghotel', 'Bergluft', '3 Fälle im Berghotel', 'berg'], ['nachtzug', 'Fahrschein', '3 Fälle im Nachtzug', 'zug'], ['museum', 'Kunstauge', '3 Fälle im Museum', 'saeule'], ['weingut', 'Feine Nase', '3 Fälle auf dem Weingut', 'traube'], ['theater', 'Premiere', '3 Fälle im Theater', 'maske'], ['welt', 'Überall gewesen', 'Alle fünf Schauplätze gelöst', 'welt'],
-  ['nacht', 'Nachtschicht', 'Löse einen Fall nach Mitternacht', 'mond'], ['frueh', 'Frühdienst', 'Löse einen Fall vor 7 Uhr', 'sonne'], ['verhoer', 'Eiskaltes Verhör', 'Verhör ohne falschen Beweis', 'hand'], ['schatten', 'Schattenjagd', 'Überführe den Schatten', 'auge']
+  ['nacht', 'Nachtschicht', 'Löse einen Fall nach Mitternacht', 'mond'], ['frueh', 'Frühdienst', 'Löse einen Fall vor 7 Uhr', 'sonne'], ['verhoer', 'Eiskaltes Verhör', 'Verhör ohne falschen Beweis', 'hand'], ['schatten', 'Schattenjagd', 'Überführe den Schatten', 'auge'],
+  ['insider', 'Insider', 'Geheim. Beginnt bei «Meine Figur»', '★']
 ];
 function medal(b, own) {
   var g = GLYPH[b[3]] ? '<path transform="translate(50 60)" d="' + GLYPH[b[3]] + '" fill="none" stroke="' + INK + '" stroke-width="3.200" stroke-linejoin="round" stroke-linecap="round"/>' : '<text x="50" y="69" text-anchor="middle" font-size="' + (b[3].length > 2 ? 19 : 26) + '" font-weight="900" fill="' + INK + '">' + b[3] + '</text>';
@@ -1697,7 +1717,7 @@ var MOODS = [['Muss das sein?', 'Kann ich jetzt gehen?'], ['Notieren Sie das gen
 function speech(P, p) {
   var m = MOODS[TR.hash(P.seed + P.people[p].id) % MOODS.length], n = P.people[p].n;
   var t = P.clues.filter(function (c) { return c.p === p; }).map(function (c) { return TR.clueText(P, c).replace(n + ' ', 'Ich ').replace(/in (ihrem|seinem) Raum/, 'in meinem Raum'); });
-  return { a: m[0], t: t.join(' '), z: m[1] };
+  return { a: m[0], t: t.join(' '), z: P.people[p].q || m[1] };
 }
 
 /* ---------- Verhör ---------- */
@@ -1769,6 +1789,64 @@ var Band = (function () {
   };
 })();
 
+/* ============================================================
+   Meine Figur: persönliche Geheimnisse.
+   Alle Angaben liegen nur im Speicher dieses Geräts, nie im Code.
+   ============================================================ */
+var ME = '★';
+var ICH = {
+  hair: [['short', 'Kurz'], ['side', 'Seitenscheitel'], ['quiff', 'Tolle'], ['slick', 'Zurückgekämmt'], ['curly', 'Locken'], ['long', 'Lang'], ['bob', 'Bob'], ['bun', 'Dutt'], ['braid', 'Zopf'], ['afro', 'Afro'], ['pixie', 'Pixie'], ['bald', 'Glatze'], ['flatcap', 'Schiebermütze'], ['beret', 'Béret'], ['fedora', 'Detektivhut']],
+  hc: [['#17141b', 'Schwarz'], ['#4a2f1f', 'Dunkelbraun'], ['#8a5a34', 'Hellbraun'], ['#d9b15c', 'Blond'], ['#a4522a', 'Rot'], ['#b9b4ae', 'Grau'], ['#3f7a8c', 'Blau']],
+  skin: [['0', 'Sehr hell'], ['1', 'Hell'], ['2', 'Mittel'], ['3', 'Braun'], ['4', 'Dunkel']],
+  face: [['', 'Kein Bart'], ['stubble', 'Stoppeln'], ['beard', 'Vollbart'], ['goatee', 'Kinnbart'], ['pencil', 'Dünner Schnauz'], ['walrus', 'Dicker Schnauz'], ['handlebar', 'Zwirbelbart']],
+  eye: [['', 'Keine Brille'], ['round', 'Runde Brille'], ['square', 'Eckige Brille'], ['cat', 'Cat-Eye-Brille']],
+  wear: [['open', 'Offenes Hemd'], ['suit', 'Anzug'], ['bow', 'Fliege'], ['turtle', 'Rollkragen'], ['scarf', 'Schal'], ['trench', 'Trenchcoat'], ['collar', 'Bluse mit Kragen'], ['pearls', 'Perlenkette']],
+  pal: [['', 'Niemand'], ['katze', 'Katze'], ['hund', 'Hund'], ['kaffee', 'Kaffee'], ['dose', 'Getränkedose'], ['pizza', 'Pizza'], ['ball', 'Fussball'], ['pad', 'Gamepad'], ['note', 'Musiknote']]
+};
+var PAL = {
+  katze: '<path d="M8 44V20L10 5L19 13H31L40 5L42 20V44Z" fill="#d08b45"/><path d="M16 14V20M25 13V20M34 14V20" /><path d="M17 27V29M33 27V29M23 33H27L25 35ZM2 32L13 34M48 32L37 34"/>',
+  hund: '<path d="M12 44V18C12 4 38 4 38 18V44Z" fill="#c79a63"/><path d="M13 12C2 8 1 28 9 32L14 20ZM37 12C48 8 49 28 41 32L36 20Z" fill="#6e4322"/><path d="M19 22V24M31 22V24M21 30H29L25 35ZM25 35V39"/>',
+  kaffee: '<path d="M8 18H36L33 44H11Z" fill="#fffaf0"/><path d="M36 22C48 20 48 36 35 35"/><path d="M16 12C13 8 19 6 16 1M27 12C24 8 30 6 27 1" stroke="#f3e8cf"/><path d="M10 26H35" stroke="#6e4322"/>',
+  dose: '<path d="M13 8L16 3H34L37 8V44H13Z" fill="#5b8fc7"/><path d="M13 9H37M28 14L19 27H26L22 38L33 23H26Z" fill="#f2c14e"/>',
+  pizza: '<path d="M4 12C16 3 34 3 46 12L25 46Z" fill="#f2c14e"/><path d="M4 12C16 3 34 3 46 12L43 17C32 10 18 10 7 17Z" fill="#b9793f"/><circle cx="20" cy="21" r="4" fill="#a4522a"/><circle cx="30" cy="27" r="4" fill="#a4522a"/>',
+  ball: '<circle cx="25" cy="25" r="20" fill="#fffaf0"/><path d="M25 16L34 22L30 32H20L16 22Z" fill="#1d1a22"/><path d="M25 5V16M34 22L44 19M30 32L36 41M20 32L14 41M16 22L6 19"/>',
+  pad: '<path d="M12 12H38C49 12 50 42 42 42C36 42 36 33 31 33H19C14 33 14 42 8 42C0 42 1 12 12 12Z" fill="#6d4a94"/><path d="M11 22H19M15 18V26"/><circle cx="33" cy="25" r="2.500" fill="#f2c14e"/><circle cx="39" cy="20" r="2.500" fill="#a9d3d6"/>',
+  note: '<path d="M18 36V8L40 4V31" /><ellipse cx="13" cy="37" rx="7" ry="5.500" fill="#f2c14e"/><ellipse cx="35" cy="32" rx="7" ry="5.500" fill="#f2c14e"/>'
+};
+function palSvg(k) { return '<svg viewBox="-1 -1 52 48" fill="none" stroke="' + INK + '" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + PAL[k] + '</svg>'; }
+var MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+/* Eigene Eingaben landen im HTML: nur harmlose Zeichen durchlassen */
+function clean(s, max) { return String(s == null ? '' : s).replace(/[<>&"`$\\{}«»]/g, '').replace(/\s+/g, ' ').trim().slice(0, max); }
+function pick(k, v) { return ICH[k].some(function (o) { return o[0] === String(v); }) ? String(v) : ICH[k][0][0]; }
+function safeMe(m) {
+  if (!m || typeof m !== 'object' || !clean(m.n, 14)) return null;
+  var r = { n: clean(m.n, 14), g: m.g === 'f' ? 'f' : 'm', rolle: clean(m.rolle, 22), spruch: clean(m.spruch, 70), tag: +m.tag || 0, mon: +m.mon || 0 };
+  Object.keys(ICH).forEach(function (k) { r[k] = pick(k, m[k]); }); return r;
+}
+function setLook(m) {
+  m = m || { hair: 'short', hc: '#4a2f1f', skin: '1', face: '', eye: '', wear: 'open', g: 'm' };
+  LOOK[ME] = { skin: +m.skin, hair: m.hair, hc: m.hc, wear: m.wear, w: m.g === 'f' ? 17 : 18, jaw: m.g === 'f' ? 'oval' : 'square', face: m.face, eye: m.eye, g: m.g };
+}
+setLook(null);
+/* Die eigene Figur übernimmt eine Rolle. Das Rätsel selbst bleibt unverändert. */
+function castMe(P, m, wide) {
+  var V = P.N - 1, rng = TR.Rng(P.seed + '|ich'), used = {}, slot = wide ? rng.int(P.N) : rng.int(V);
+  P.people.forEach(function (p) { used[p.id] = 1; });
+  P.people = P.people.map(function (p, i) {
+    if (i === slot) return { id: ME, n: m.n, sn: '', g: m.g, r: m.rolle, q: m.spruch };
+    if (p.n.toLowerCase() !== m.n.toLowerCase()) return p;
+    return TR.PEOPLE.filter(function (x) { return !used[x.id] && x.g === p.g; })[0];
+  });
+}
+function meIn(P) { for (var i = 0; i < P.N; i++) if (P.people[i].id === ME) return i; return -1; }
+function egoStory(P) {
+  var i = meIn(P), n = i < 0 ? 'Unbekannt' : P.people[i].n, k = i === P.killer;
+  return { t: 'Der Fall ' + n, ort: 'Unter dem Vollmond', zeit: '23.59 Uhr',
+    i: 'Diese Akte dürfte es nicht geben. {O}, {R}, liegt tot am Boden, und auf jeder Wand steht derselbe Name: ' + n + '. Zufall, Falle oder Geständnis? Alle schauen dich an.',
+    m: [k ? 'Alle dachten an eine Falle. Dabei hat ' + n + ' den eigenen Namen selbst an die Wand geschrieben, weil das niemand glauben würde.' : '{M} wollte ' + n + ' die Tat anhängen und hat den Namen an jede Wand geschrieben. {o} kam im falschen Moment herein.'],
+    f: 'Die Kreide an den Wänden passt genau zum Staub in einer einzigen Manteltasche.' };
+}
+
 </script>
 <script>
 (function () {
@@ -1780,7 +1858,7 @@ var calm = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').ma
    Speicher (localStorage, abgesichert)
    ============================================================ */
 var KEY = 'tatort-raster-v1';
-var store = { set: { autoX: true, sound: true, music: true, storm: true }, best: {}, count: {}, streak: { last: '', n: 0, max: 0 }, days: {}, daily: null, endless: null, tut: false, final: null, xp: -1, badges: {}, wall: [], themes: {}, clean: 0, trace: 0, finals: 0 };
+var store = { set: { autoX: true, sound: true, music: true, storm: true }, best: {}, count: {}, streak: { last: '', n: 0, max: 0 }, days: {}, daily: null, endless: null, tut: false, final: null, xp: -1, badges: {}, wall: [], themes: {}, clean: 0, trace: 0, finals: 0, ich: null, mond: null, funde: {} };
 try {
   var raw = JSON.parse(localStorage.getItem(KEY) || 'null');
   if (raw && typeof raw === 'object') Object.keys(store).forEach(function (k) {
@@ -1795,6 +1873,8 @@ function validSave(s) {
 if (!validSave(store.daily)) store.daily = null;
 if (!validSave(store.endless)) store.endless = null;
 if (!validSave(store.final)) store.final = null;
+if (!validSave(store.mond)) store.mond = null;
+store.ich = safeMe(store.ich); setLook(store.ich);
 if (!Array.isArray(store.wall)) store.wall = [];
 /* Punkte für Fälle, die vor Version 2 gelöst wurden */
 var BASE = { leicht: 100, mittel: 200, schwer: 400 };
@@ -1848,7 +1928,7 @@ function music() {
 ['pointerup', 'keydown'].forEach(function (e) { window.addEventListener(e, function () { if (!touched) { touched = true; music(); } else if (ac && ac.state !== 'running' && !document.hidden) { ac.resume(); } }, true); });
 document.addEventListener('visibilitychange', music);
 function voice(id, len) {
-  var f = TR.PEOPLE.filter(function (p) { return p.id === id; })[0], base = (f.g === 'f' ? 260 : 125) * (0.85 + TR.hash('stimme' + id) % 40 / 100), n = Math.min(16, Math.max(4, Math.round(len / 6)));
+  var f = id === ME ? LOOK[ME] : TR.PEOPLE.filter(function (p) { return p.id === id; })[0], base = (f.g === 'f' ? 260 : 125) * (0.85 + TR.hash('stimme' + id) % 40 / 100), n = Math.min(16, Math.max(4, Math.round(len / 6)));
   for (var i = 0; i < n; i++) tone(base * (0.88 + Math.random() * 0.3), i * 0.085, 0.07, 0.07, TR.hash(id) % 2 ? 'square' : 'triangle', base * 0.9);
 }
 function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* nicht unterstützt */ } }
@@ -1922,7 +2002,7 @@ function renderHome() {
   var L = 'TATORTRASTER'.split('');
   var logo = L.map(function (c, i) { return i === 4 ? '<span class="pic" style="animation-delay:.2s">' + portrait('K', '#3f7a4f') + '</span>' : '<span class="' + (i === 7 ? 'lit' : '') + '" style="animation-delay:' + i * 0.05 + 's">' + c + '</span>'; }).join('');
   var e = store.endless && !store.endless.solved ? store.endless : null;
-  $('home').innerHTML = '<div class="hero">' + sceneSvg('stadt') + '<h1 class="logo" aria-label="Tatort-Raster">' + logo + '</h1></div><div class="files">' +
+  $('home').innerHTML = '<div class="hero">' + sceneSvg('stadt') + '<h1 class="logo" aria-label="Tatort-Raster">' + logo + '</h1></div>' + (heute() ? '<div class="extra grain"><small>Extrablatt</small><b>Heute gehört die Stadt ' + store.ich.n + '!</b><span>Kripo gratuliert. Alle Verdächtigen haben ein Alibi und Kuchen.</span></div>' : '') + '<div class="files">' +
     '<article class="folder daily grain" data-tab="Fall des Tages"><div class="sheet grain"><div class="photo">' + sceneSvg(m.theme) + '</div><div class="txt"><p class="meta">' + longDate(today) + '<br>' + TR.LEVELS[diff].label + ', ' + TR.LEVELS[diff].N + '×' + TR.LEVELS[diff].N + ', ' + TR.THEMES[m.theme].name + '</p><h2>' + st.t + '</h2><p>' +
     (done ? 'Gelöst in ' + fmt(done.t) + (done.tips ? ' mit ' + done.tips + (done.tips === 1 ? ' Tipp' : ' Tipps') : ' ohne Tipps') + '. Morgen liegt eine neue Akte auf dem Tisch.' : st.ort + '. Heute ermitteln alle im selben Fall.') +
     '</p><div class="week" aria-label="Letzte sieben Tage">' + week + '</div><div class="row"><button class="btn" id="hDaily">' + (done ? 'Auflösung lesen' : cur ? 'Weiter ermitteln' : 'Akte öffnen') + '</button><span class="meta">Serie: ' + streak + (streak === 1 ? ' Tag' : ' Tage') + (sk.max > 1 ? '<br>Längste: ' + sk.max + ' Tage' : '') + '</span></div></div></div></article>' +
@@ -1930,7 +2010,7 @@ function renderHome() {
     ['leicht', 'mittel', 'schwer'].map(function (d) {
       var n = TR.LEVELS[d].N, g = n - 1, pat = rep(g * g, function (i) { return '<i class="' + ((((i / g) | 0) * 2 + 1) % g === i % g ? 'p' : '') + '"></i>'; });
       return '<button class="grain" data-d="' + d + '"><span class="mini" style="grid-template-columns:repeat(' + g + ',1fr)" aria-hidden="true">' + pat + '</span><span><b>' + TR.LEVELS[d].label + '</b><small>' + n + '×' + n + ', ' + { leicht: 'viele direkte Hinweise', mittel: 'gemischte Hinweise', schwer: 'viele Beziehungen und Richtungen' }[d] + '</small></span><span class="best">' + (store.best[d] ? fmt(store.best[d]) + '<small>Bestzeit</small>' : store.count[d] ? store.count[d] + '<small>gelöst</small>' : '') + '</span></button>';
-    }).join('') + '</div></section><section class="folder grain" data-tab="Büro"><div class="foot"><button class="btn" id="hTut">' + (store.tut ? 'Übungsfall wiederholen' : 'Neu hier? Übungsfall starten') + '</button><button class="btn alt" id="hRules">Spielregeln</button><button class="btn alt" id="hStats">Statistik</button>' + (installEvt ? '<button class="btn alt" id="hInst">Als App installieren</button>' : '') + '</div></section></div></div>';
+    }).join('') + '</div></section><section class="folder grain" data-tab="Büro"><div class="foot"><button class="btn" id="hTut">' + (store.tut ? 'Übungsfall wiederholen' : 'Neu hier? Übungsfall starten') + '</button><button class="btn alt" id="hRules">Spielregeln</button><button class="btn alt" id="hIch">Meine Figur' + (store.ich ? ': ' + store.ich.n : '') + '</button><button class="btn alt" id="hStats">Statistik</button>' + (installEvt ? '<button class="btn alt" id="hInst">Als App installieren</button>' : '') + '</div></section></div></div>';
   music();
   $('hDaily').onclick = function () {
     if (store.daily && store.daily.key === today) { if (store.daily.solved) { G = store.daily; newspaper(false); } else startSave(store.daily, true); return; }
@@ -1938,10 +2018,50 @@ function renderHome() {
   };
   if (e) $('hResume').onclick = function () { startSave(store.endless, true); };
   $('home').querySelectorAll('[data-d]').forEach(function (b) { b.onclick = function () { askEndless(b.dataset.d); }; });
-  $('hWall').onclick = wall; $('hBadges').onclick = badges;
+  $('hIch').onclick = figur; $('hWall').onclick = wall; $('hBadges').onclick = badges;
   if ($('hFinal')) $('hFinal').onclick = function () { if (store.final && !store.final.solved) startSave(store.final, true); else newCase('final', 'schatten-' + (store.finals + 1), 'schwer', ''); };
   $('hTut').onclick = startTutorial; $('hRules').onclick = rules; $('hStats').onclick = statistics;
   if ($('hInst')) $('hInst').onclick = function () { var e = installEvt; installEvt = null; e.prompt(); renderHome(); };
+}
+/* ---------- Meine Figur und ihre Geheimnisse ---------- */
+function heute() { var i = store.ich, d = new Date(); return !!i && i.tag === d.getDate() && i.mon === d.getMonth() + 1; }
+function fund(k, still) {
+  if (store.funde[k]) return false;
+  store.funde[k] = 1; var i = store.ich, need = ['mond', 'gast'].concat(i && i.pal ? ['pal'] : []), done = need.every(function (x) { return store.funde[x]; });
+  if (done && !store.badges.insider) { store.badges.insider = 1; if (still) G.neu.push('insider'); else setTimeout(function () { sfx.win(); toast('Geheimes Abzeichen: Insider'); }, 2500); }
+  persist(); return true;
+}
+function palShow() {
+  var o = $('board').querySelector('.pal'); if (o) o.remove();
+  var i = store.ich; if (!i || !i.pal || G.mode === 'tutorial' || (G.mode !== 'mond' && TR.hash(G.P.seed + '|begleiter') % 2)) return;
+  var b = document.createElement('button'), N = G.P.N; b.className = 'pal'; b.style.left = (1 + TR.hash(G.P.seed + '|wo') % (N - 1)) * 100 / N + '%'; b.setAttribute('aria-label', 'Versteckter Begleiter'); b.innerHTML = '<span>' + palSvg(i.pal) + '</span>';
+  b.onclick = function (e) { e.stopPropagation(); if (ui.busy) return; b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); sfx.place(); var neu = fund('pal'); toast(neu ? 'Gefunden! Der Begleiter von ' + i.n + '.' : i.spruch || 'Pst, ich ermittle verdeckt.'); };
+  $('board').appendChild(b);
+}
+var mondN = 0, mondT = 0;
+window.addEventListener('click', function (e) {
+  if ($('home').hidden || !$('ov').hidden || e.target.closest('button')) return;
+  var m = document.querySelector('#home .mond'); if (!m) return; var r = m.getBoundingClientRect();
+  if (e.clientX < r.left - 12 || e.clientX > r.right + 12 || e.clientY < r.top - 12 || e.clientY > r.bottom + 12) return;
+  if (Date.now() - mondT > 2500) mondN = 0; mondT = Date.now(); mondN++; sfx.tick(); m.classList.remove('tap'); void m.getBoundingClientRect(); m.classList.add('tap');
+  if (mondN < 5) return; mondN = 0;
+  if (!store.ich) { toast('Der Mond kennt dich noch nicht. Leg im Büro «Meine Figur» an.'); return; }
+  sfx.sting(); if (store.mond && !store.mond.solved) startSave(store.mond, true); else newCase('mond', 'mond-' + Date.now().toString(36), 'mittel', '');
+});
+function figur() {
+  var i = store.ich || { n: '', g: 'm', rolle: '', spruch: '', tag: 0, mon: 0, hair: 'short', hc: '#4a2f1f', skin: '1', face: '', eye: '', wear: 'open', pal: '' };
+  function sel(k, l, opts) { return '<label>' + l + '<select data-f="' + k + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(i[k]) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>'; }
+  function txt(k, l, max, ph) { return '<label class="w">' + l + '<input data-f="' + k + '" maxlength="' + max + '" value="' + i[k] + '" placeholder="' + ph + '" autocomplete="off"></label>'; }
+  openOv('<div class="dlg grain wide fig"><h2>Meine Figur</h2><p class="meta">Bleibt nur auf diesem Gerät. Nichts davon wird hochgeladen.</p><div class="figtop"><div id="fPic"></div><div>' + txt('n', 'Name oder Spitzname', 14, 'Pflichtfeld') + txt('rolle', 'Rolle im Spiel', 22, 'z. B. Barista') + '</div></div>' + txt('spruch', 'Dein Spruch', 70, 'Sagt deine Figur im Verhör') + '<div class="grid">' +
+    sel('g', 'Anrede', [['m', 'er'], ['f', 'sie']]) + sel('hair', 'Haare', ICH.hair) + sel('hc', 'Haarfarbe', ICH.hc) + sel('skin', 'Hautton', ICH.skin) + sel('face', 'Bart', ICH.face) + sel('eye', 'Brille', ICH.eye) + sel('wear', 'Kleidung', ICH.wear) + sel('pal', 'Begleiter', ICH.pal) +
+    sel('tag', 'Dein Tag', [[0, 'Keiner']].concat(rep(31, function (d) { return d + 1 + ','; }).split(',').slice(0, 31).map(function (d) { return [d, d + '.']; }))) + sel('mon', 'Monat', [[0, 'Keiner']].concat(MONATE.map(function (m, k) { return [k + 1, m]; }))) +
+    '</div><p class="meta">Deine Figur taucht danach in manchen neuen Endlosfällen auf. Weitere Geheimnisse musst du selbst finden. Nur so viel: Schau nachts nach oben.</p><div class="stack"><button class="btn" id="fOk">Speichern</button>' + (store.ich ? '<button class="btn alt" id="fDel">Figur löschen</button>' : '') + '<button class="btn alt" data-x>Abbrechen</button></div></div>', zu);
+  function read() { var r = {}; $('ov').querySelectorAll('[data-f]').forEach(function (e) { r[e.dataset.f] = e.value; }); return r; }
+  function show() { var r = read(); r.n = r.n || 'x'; setLook(safeMe(r)); $('fPic').innerHTML = portrait(ME, TINTS[0]); }
+  function zu() { setLook(store.ich); closeOv(); }
+  $('ov').querySelectorAll('select').forEach(function (e) { e.onchange = show; }); show(); on('[data-x]', zu);
+  $('fOk').onclick = function () { var m = safeMe(read()); if (!m) { toast('Ein Name fehlt noch.'); $('ov').querySelector('[data-f="n"]').focus(); return; } store.ich = m; persist(); sfx.stamp(); zu(); showHome(); toast('Willkommen in der Akte, ' + m.n + '.'); };
+  if ($('fDel')) $('fDel').onclick = function () { store.ich = null; store.mond = null; [store.endless].forEach(function (g) { if (g && meIn(g.P) >= 0) store.endless = null; }); store.wall = store.wall.filter(function (w) { return w.id !== ME; }); persist(); zu(); showHome(); toast('Figur und Angaben gelöscht.'); };
 }
 function careerCard() {
   var r = rankOf(store.xp), nx = RANKS[r + 1], pc = nx ? (store.xp - RANKS[r][0]) / (nx[0] - RANKS[r][0]) * 100 : 100, tr = Math.min(NEED, store.trace), own = Object.keys(store.badges).length;
@@ -1993,6 +2113,7 @@ function blank(P, mode, key) {
 function newCase(mode, seed, diff, key) {
   openOv('<div class="load"><svg viewBox="0 0 100 100"><circle cx="42" cy="42" r="28" fill="#a9d3d6" fill-opacity=".25" stroke="#f3e8cf" stroke-width="8"/><path d="M63 63L90 90" stroke="#f3e8cf" stroke-width="12" stroke-linecap="round"/></svg>Spuren werden gesichert</div>');
   Promise.all([generate(seed, diff), new Promise(function (r) { setTimeout(r, calm ? 0 : 650); })]).then(function (a) {
+    var i = store.ich; if (i && (mode === 'mond' || (mode === 'endless' && TR.hash(seed + '|gast') % 3 === 0))) castMe(a[0], i, mode !== 'mond');
     var g = blank(a[0], mode, key);
     store[mode] = g; persist(); startSave(g, false);
   });
@@ -2019,7 +2140,7 @@ var cellEls = [], cellKeys = [], tokEls = [];
 function buildGame() {
   var P = G.P, N = P.N, F = caseFile(P), h = '';
   $('ttl').textContent = F.title;
-  $('sub').textContent = G.mode === 'daily' ? 'Fall des Tages, ' + TR.LEVELS[P.diff].label : G.mode === 'tutorial' ? 'Übungsfall' : G.mode === 'final' ? 'Finalfall, 8×8' : TR.LEVELS[P.diff].label + ', ' + N + '×' + N;
+  $('sub').textContent = G.mode === 'daily' ? 'Fall des Tages, ' + TR.LEVELS[P.diff].label : G.mode === 'tutorial' ? 'Übungsfall' : G.mode === 'mond' ? 'Geheimfall, 6×6' : G.mode === 'final' ? 'Finalfall, 8×8' : TR.LEVELS[P.diff].label + ', ' + N + '×' + N;
   $('game').classList.toggle('small', N < 8 && G.mode !== 'tutorial'); $('game').classList.toggle('tut', G.mode === 'tutorial');
   $('plan').innerHTML = boardSvg(P);
   var b = $('board'); b.parentNode.style.setProperty('--n', N); b.style.setProperty('--vb', N * 100 + 16); b.style.setProperty('--n', N);
@@ -2037,6 +2158,7 @@ function buildGame() {
   $('coach').hidden = true; hush();
   $('game').classList.toggle('noir', G.mode !== 'tutorial'); $('game').classList.toggle('storm', store.set.storm && stormy());
   spur = traceCell(P, G.mode); if (spur >= 0 && !G.tr) cellEls[spur].classList.add('tr');
+  palShow();
   roomEls = [].slice.call($('plan').querySelectorAll('.rm'));
   music();
 }
@@ -2423,6 +2545,7 @@ function book() {
   Object.keys(TR.THEMES).forEach(function (k) { ok[k] = store.themes[k] >= 3; });
   BADGES.forEach(function (b) { if (ok[b[0]] && !store.badges[b[0]]) { store.badges[b[0]] = 1; neu.push(b[0]); } });
   G.neu = neu;
+  if (m === 'mond') fund('mond', true); if (m === 'endless' && meIn(G.P) >= 0) fund('gast', true);
   save(); persist();
 }
 /* ---------- Verhör ---------- */
@@ -2449,7 +2572,7 @@ function verhoer(bindSkip) {
     }
     function confess() {
       if (!bad && !store.badges.verhoer && G.mode !== 'tutorial') { store.badges.verhoer = 1; G.neu.push('verhoer'); save(); }
-      el.classList.add('broke'); talk('Also gut. Ich war es.', 'fear'); sfx.sting();
+      el.classList.add('broke'); var q = P.people[P.killer].q; talk((q ? q + (/[.!?…]$/.test(q) ? ' ' : '. ') : '') + 'Also gut. Ich war es.', 'fear'); sfx.sting();
       ev.innerHTML = '<p class="mot grain">' + F.motive + '</p><button class="btn red">Festnehmen</button>'; ev.querySelector('button').onclick = end; ev.querySelector('button').focus({ preventScroll: true });
     }
     round();

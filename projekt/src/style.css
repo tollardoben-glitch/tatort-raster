@@ -364,3 +364,21 @@ html{overscroll-behavior:none}
 @media(max-height:480px) and (min-width:560px){.verh{grid-template-columns:200px minmax(0,560px);grid-template-rows:auto;justify-content:center;gap:20px;padding-top:calc(60px + var(--sat))}.vp{width:200px;margin-top:40px}.vt{margin:0}.lampe{left:calc(50% - 290px)}}
 @media(max-height:480px) and (max-width:780px){.lampe{left:116px}}
 @media(max-width:600px) and (max-height:620px){.say em{display:none}}
+
+/* Meine Figur und Geheimnisse */
+.mond.tap{animation:mt .3s}@keyframes mt{50%{fill:#fff;stroke:#fff1c4;stroke-width:12}}
+.fig label{display:block;font:400 15px/1.2 var(--type);color:var(--ink2)}
+.fig input,.fig select{display:block;width:100%;min-height:46px;margin-top:4px;padding:8px 10px;font:600 17px/1.2 var(--serif);color:var(--ink);background:#fffaf0;border:2px solid var(--ink);border-radius:0;appearance:none;-webkit-appearance:none}
+.fig select{padding-right:26px;background:#fffaf0 linear-gradient(45deg,transparent 50%,var(--ink) 50%) calc(100% - 10px) 50%/8px 8px no-repeat}
+.fig .w{margin-bottom:12px}.figtop{display:grid;grid-template-columns:118px minmax(0,1fr);gap:14px;align-items:start;margin:14px 0 0}
+#fPic{border:3px solid var(--ink);transform:rotate(-2deg);box-shadow:0 5px 10px #0005}#fPic .por{display:block;width:100%;height:auto;aspect-ratio:1}
+.fig .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:12px;margin:2px 0 14px}
+.pal{position:absolute;bottom:100%;width:44px;height:40px;margin-left:-22px;padding:0;background:none;border:0;overflow:hidden;z-index:3;min-height:0}
+.pal span{position:absolute;left:8px;bottom:-5px;width:28px;transform:translateY(100%);animation:guck 9s 3s infinite}.pal svg{display:block;width:100%}
+@keyframes guck{0%,8%{transform:translateY(100%)}14%,62%{transform:translateY(0)}38%{transform:translateY(0) rotate(5deg)}70%,100%{transform:translateY(100%)}}
+.pal.hop span{animation:hop .5s 2 forwards}@keyframes hop{0%,100%{transform:none}45%{transform:translateY(-9px) rotate(-8deg)}}
+#game.fin .pal{display:none}@media(prefers-reduced-motion:reduce){.pal span{animation:none;transform:none}}
+.extra{position:relative;z-index:2;width:min(620px,calc(100% - 28px));margin:0 auto 60px;padding:14px 18px 12px;background-color:var(--paper);text-align:center;transform:rotate(-1.2deg);box-shadow:0 10px 24px #0009;border-top:5px double var(--ink)}
+.extra small,.extra span{display:block;font:400 15px/1.25 var(--type);color:var(--ink2)}.extra b{display:block;font:900 26px/1.1 var(--serif);margin:5px 0;overflow-wrap:anywhere}
+@media(max-width:359px){.idc{grid-template-columns:54px minmax(0,1fr);gap:10px}.idc b{font-size:16.5px}.gain>div>b{font-size:23px}}
+.idc .meta,.gain .meta{overflow-wrap:anywhere;hyphens:auto}
