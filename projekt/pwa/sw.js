@@ -1,0 +1,4 @@
+var C='tatort-raster-5a9f65b26a',F=['./','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable.png','apple-touch-icon.png'];
+self.addEventListener('install',function(e){e.waitUntil(caches.open(C).then(function(c){return c.addAll(F)}).then(function(){return self.skipWaiting()}))});
+self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(n){return n.indexOf('tatort-raster-')===0&&n!==C}).map(function(n){return caches.delete(n)}))}).then(function(){return self.clients.claim()}))});
+self.addEventListener('fetch',function(e){if(e.request.method!=='GET')return;var nav=e.request.mode==='navigate';e.respondWith(caches.open(C).then(function(c){return c.match(nav?'./':e.request,{ignoreSearch:true})}).then(function(r){return r||fetch(e.request)}))});
